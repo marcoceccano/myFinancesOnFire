@@ -163,13 +163,22 @@ A.renderHome = main => {
     const monthDays = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();
     const elapsed = mk === T.today().slice(0, 7) ? +T.today().slice(8) : +cov.to.slice(8);
     const budgetM = pic.plan.variable;
-    main.appendChild(h("div.card", h("h2", T.fmt.month(mk)),
-      h("div.row.between", h("span", T.tr("Spese di tutti i giorni")), h("b", A.money(agg.total) + " / " + A.money(budgetM))),
-      T.progress(agg.total, budgetM, agg.total > budgetM ? "var(--bad)" : "var(--brand2)", budgetM * elapsed / monthDays),
-      (() => { const target = budgetM * elapsed / monthDays, diff = agg.total - target;
-        return h("div.small.muted", { style: { marginBlockStart: "6px" } }, T.tr("La tacca indica dove dovresti essere oggi, giorno {d} su {n}: ", { d: elapsed, n: monthDays }), h("b", { style: { color: "var(--ink)" } }, A.money(target)), " (",
-          h("span", { style: { color: diff > 0 ? "var(--bad)" : "var(--ok)", fontWeight: 700 } }, diff > 0 ? T.tr("{v} di troppo", { v: A.money(diff) }) : T.tr("{v} ancora disponibili", { v: A.money(-diff) })), ")."); })(),
-      h("div.kpis", { style: { marginBlockStart: "12px" } }, T.kpi(T.tr("Costi fissi"), A.money(pic.now.fixed), T.tr("al mese")), T.kpi(T.tr("Tasso di risparmio"), pic.rateNow == null ? "-" : T.fmt.pct(pic.rateNow), pic.income ? T.tr("su ") + A.money(pic.income) + T.tr(" netti") : T.tr("inserisci il reddito")))));
+    /* previsione a fine mese: speso finora piu' i giorni che restano al ritmo degli ultimi 7 giorni */
+    const isNow = mk === T.today().slice(0, 7);
+    const pr = T.monthProjection(S, mk, elapsed, isNow && !T.bankConnected(S) && cov.to < T.today() ? cov.to : null);
+    const target = budgetM * elapsed / monthDays, diff = agg.total - target, over = pr.proj - budgetM, done = pr.left <= 0;
+    const mc = h("div.card#monthCard",
+      h("div.row.between", h("h2", { style: { margin: 0 } }, T.fmt.month(mk)),
+        budgetM > 0 ? h("span.pill." + (over > 0 ? "bad" : "ok"), over > 0 ? T.tr("Sopra il budget") : T.tr("In linea")) : null),
+      h("div.small.muted", { style: { marginBlockStart: "8px" } }, done ? T.tr("Spese di tutti i giorni del mese") : T.tr("Al ritmo degli ultimi 7 giorni, a fine mese spendi")),
+      h("div.mproj", A.money(done ? agg.total : pr.proj)),
+      budgetM > 0 ? h("div.small", h("b", { style: { color: over > 0 ? "var(--bad)" : "var(--ok)" } }, over > 0 ? T.tr("{v} oltre il budget", { v: A.money(over) }) : T.tr("{v} sotto il budget", { v: A.money(-over) })), T.tr(" di {b}", { b: A.money(budgetM) })) : null,
+      T.monthBar(agg.total, budgetM, agg.total > budgetM ? "var(--bad)" : diff > 0 ? "var(--accent2)" : "var(--brand2)", elapsed, monthDays),
+      done ? null : h("div.small.muted", T.tr("Speso finora "), h("b", { style: { color: "var(--ink)" } }, A.money(agg.total)), ", ",
+        h("b", { style: { color: diff > 0 ? "var(--bad)" : "var(--ok)" } }, diff > 0 ? T.tr("{v} in piu'", { v: A.money(diff) }) : T.tr("{v} in meno", { v: A.money(-diff) })),
+        T.tr(" del ritmo di oggi."), pr.recentDays ? h("span", " " + T.tr("Ultimi {n} giorni: {v} al giorno.", { n: pr.recentDays, v: A.money(pr.rate) })) : null),
+      h("div.kpis", { style: { marginBlockStart: "12px" } }, T.kpi(T.tr("Costi fissi"), A.money(pic.now.fixed), T.tr("al mese")), T.kpi(T.tr("Tasso di risparmio"), pic.rateNow == null ? "-" : T.fmt.pct(pic.rateNow), pic.income ? T.tr("su ") + A.money(pic.income) + T.tr(" netti") : T.tr("inserisci il reddito"))));
+    main.appendChild(mc);
   }
   /* portafoglio (Interactive Brokers) */
   A.pfHomeCard(main);

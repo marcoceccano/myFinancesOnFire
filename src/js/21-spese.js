@@ -214,7 +214,8 @@ A.editTx = t => {
   const kindSel = T.selectField(T.tr("Tipo di movimento escluso"), st.kind, Object.entries(T.EXCLUDE_KINDS), v => st.kind = v);
   const sync = () => { catSel.hidden = st.flow !== "spesa"; kindSel.hidden = st.flow !== "escluso"; };
   const body = h("div",
-    h("div.note", h("b", t.desc), h("div", T.fmt.date(t.d) + " \u00b7 " + T.fmt.n2(t.amt) + " " + S.profile.currency + (t.cur !== S.profile.currency ? " (" + T.fmt.n2(t.amtLoc) + " " + t.cur + ")" : "") + (t.rcat ? " \u00b7 " + t.rcat : ""))),
+    h("div.note", h("b", t.desc), h("div", T.fmt.date(t.d) + " \u00b7 " + T.fmt.n2(t.amt) + " " + S.profile.currency + (t.cur !== S.profile.currency ? " (" + T.fmt.n2(t.amtLoc) + " " + t.cur + ")" : "") + (t.rcat ? " \u00b7 " + t.rcat : "")),
+      t.cur !== S.profile.currency && t.amtLoc ? h("div.small.muted", (t.fxr ? T.tr("Cambio dell'app: ") : T.tr("Cambio della banca: ")) + "1 " + t.cur + " = " + T.fmt.rate(t.fxr || Math.abs(t.amt / t.amtLoc)) + " " + S.profile.currency) : null),
     h("div", { style: { blockSize: "12px" } }),
     h("div.lbl", T.tr("Che cos'e'")),
     T.seg([["spesa", T.tr("Spesa")], ["escluso", T.tr("Non e' una spesa")], ["entrata", T.tr("Entrata")]], st.flow, v => { st.flow = v; sync(); }),

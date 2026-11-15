@@ -168,8 +168,23 @@ A.renderSub = (main, sub) => {
     pf.appendChild(T.selectField(T.tr("Valuta di base"), S.profile.currency, CURRENCIES, v => { S.profile.currency = v; save(); }, { hint: T.tr("La valuta in cui vedi tutti i totali.") }));
     pf.appendChild(T.numField(T.tr("Reddito netto al mese"), S.profile.incomeMonthly, v => { S.profile.incomeMonthly = v || 0; save(); }, { hint: T.tr("Quello che entra sul conto in un mese normale, senza bonus.") }));
     pf.appendChild(h("h2", { style: { marginBlockStart: "14px" } }, T.tr("Cambi per i movimenti in altre valute")));
-    pf.appendChild(h("p.sub", T.tr("Servono solo per i file che non riportano gia' l'importo convertito. 1 unita' = quanti ") + S.profile.currency + "."));
-    for (const c of ["EUR", "USD", "GBP"].filter(c => c !== S.profile.currency)) pf.appendChild(T.numField("1 " + c + " =", (S.profile.fx || {})[c], v => { S.profile.fx = S.profile.fx || {}; S.profile.fx[c] = v; save(); }, { step: 0.001 }));
+    const base = S.profile.currency;
+    pf.appendChild(h("p.sub", T.tr("Servono per i movimenti che arrivano senza l'importo gia' convertito (per esempio dal collegamento Revolut). Scrivi quanti {b} vale 1 unita' dell'altra valuta.", { b: base })));
+    for (const c of ["EUR", "USD", "GBP"].filter(c => c !== base)) {
+      const box = h("div.fxbox"), info = h("div.hint"), warn = h("div");
+      const fld = T.numField(T.tr("Quanti {b} vale 1 {c}", { c, b: base }), (S.profile.fx || {})[c], v => set(v, false), { step: 0.0001 });
+      const inp = fld.querySelector("input");
+      const show = (n) => {
+        const v = +(S.profile.fx || {})[c];
+        T.clear(info); T.clear(warn);
+        if (v > 0) info.appendChild(h("span", "1 " + c + " = " + T.fmt.rate(v) + " " + base + " \u00b7 250 " + c + " = " + T.fmt.n2(250 * v) + " " + base + (n ? " \u00b7 " + T.tr("ricalcolati {n} movimenti", { n }) : "")));
+        const fix = T.fxSuspect(c, base, v);
+        if (fix) warn.appendChild(h("div.note.warn", { style: { marginBlockStart: "6px" } }, T.tr("Sembra scritto al contrario: 1 {c} vale circa {r} {b}.", { c, r: T.fmt.rate(T.fxRef(c, base)), b: base }), " ",
+          h("button.btn.ghost", { type: "button", onclick: () => { inp.value = fix; set(fix, true); } }, T.tr("Correggi in {r}", { r: T.fmt.rate(fix) }))));
+      };
+      const set = (v) => { S.profile.fx = S.profile.fx || {}; S.profile.fx[c] = v; const n = v > 0 ? T.fxReapply(S) : 0; save(); show(n); };
+      fld.appendChild(info); box.appendChild(fld); box.appendChild(warn); pf.appendChild(box); show(0);
+    }
   } else if (sub === "fissi") {
     card.appendChild(h("h2", T.tr("Costi fissi")));
     card.appendChild(h("p.sub", T.tr("Pagamenti regolari dal conto principale. \u00abDal\u00bb serve per un cambio gia' previsto (per esempio una nuova rata dall'anno prossimo).")));

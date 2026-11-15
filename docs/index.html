@@ -108,6 +108,15 @@ main:focus{outline:none}
 .bar-track{block-size:8px;background:var(--soft);border-radius:999px;overflow:hidden;position:relative}
 .bar-fill{block-size:100%;border-radius:999px}
 .tick{position:absolute;inset-block:-3px;inline-size:2px;background:var(--ink);opacity:.55}
+.mbar{margin-block:12px 2px}
+.mbar .bar-track{overflow:visible}
+.mbar .tick{inset-block:-4px;border-radius:2px;transform:translateX(-1px)}
+.mscale{position:relative;block-size:16px;margin-block-start:4px;font-size:11px;color:var(--muted)}
+.mscale span{position:absolute;inset-block-start:0}
+.mscale .s0{inset-inline-start:0}.mscale .s1{inset-inline-end:0}
+.mscale .sd{transform:translateX(-50%);font-weight:700;color:var(--ink)}
+.mproj{font-size:30px;font-weight:700;letter-spacing:-.5px;line-height:1.1;margin-block-start:2px}
+.pill.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,transparent)}
 .field{display:flex;flex-direction:column;gap:4px;margin-block-end:12px}
 .field label,.lbl{font-size:13px;color:var(--muted);font-weight:560}
 .field .hint{font-size:12px;color:var(--muted)}
@@ -230,7 +239,7 @@ input[type=date]{inline-size:100%;min-block-size:44px;border:1px solid var(--lin
 /* myFinances on FIRE · utilita' comuni (nessuna dipendenza esterna) */
 "use strict";
 const T = (typeof globalThis !== "undefined" ? globalThis : window).T = {};
-T.APP = { name: "myFinances on FIRE", id: "myfinances-on-fire", version: "1.9.1", schema: 1 };
+T.APP = { name: "myFinances on FIRE", id: "myfinances-on-fire", version: "1.9.2", schema: 1 };
 
 /* ---------- numeri e date ---------- */
 T.round2 = v => Math.round(v * 100) / 100;
@@ -358,6 +367,7 @@ T.fmt = {
   n2: v => new Intl.NumberFormat(T.fmt.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v),
   money: v => T.fmt.n0(v) + " " + T.fmt.cur,
   money2: v => T.fmt.n2(v) + " " + T.fmt.cur,
+  rate: v => new Intl.NumberFormat(T.fmt.locale, { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v),
   k: v => Math.abs(v) >= 1e6 ? T.fmt.n1(v / 1e6) + T.tr(" Mio") : Math.abs(v) >= 1e4 ? T.fmt.n0(v / 1e3) + "k" : T.fmt.n0(v),
   pct: v => T.fmt.n0(v * 100) + "%",
   pct1: v => T.fmt.n1(v * 100) + "%",
@@ -423,7 +433,6 @@ T.DICT = {
 "tutti i giorni": "everyday",
 "tetto ": "limit ",
 "Spese di tutti i giorni": "Everyday spending",
-"La tacca indica dove dovresti essere oggi (": "The marker shows where you should be today (day ",
 " giorni su ": " of ",
 "Costi fissi": "Fixed costs",
 "al mese": "per month",
@@ -748,7 +757,6 @@ T.DICT = {
 "La valuta in cui vedi tutti i totali.": "The currency in which you see all totals.",
 "Quello che entra sul conto in un mese normale, senza bonus.": "What arrives in your account in a normal month, without bonuses.",
 "Cambi per i movimenti in altre valute": "Exchange rates for transactions in other currencies",
-"Servono solo per i file che non riportano gia' l'importo convertito. 1 unita' = quanti ": "Only needed for files that do not already include the converted amount. 1 unit = how many ",
 "Pagamenti regolari dal conto principale. «Dal» serve per un cambio gia' previsto (per esempio una nuova rata dall'anno prossimo).": "Regular payments from the main account. «From» is for an already planned change (for example a new instalment from next year).",
 "/mese": "/month",
 " (risparmio)": " (saving)",
@@ -1171,9 +1179,6 @@ T.DICT = {
 "Ricomincia": "Start over",
 "Fatto: l'app riparte da zero": "Done: the app starts from scratch",
 "Il ponte e' di una versione precedente: in Cloudflare incolla il nuovo ponte/worker.js (versione 1.1.0) e premi Deploy (vedi la guida).": "The bridge is an older version: in Cloudflare paste the new ponte/worker.js (version 1.1.0) and press Deploy (see the guide).",
-"La tacca indica dove dovresti essere oggi, giorno {d} su {n}: ": "The marker shows where you should be today, day {d} of {n}: ",
-"{v} di troppo": "{v} too much",
-"{v} ancora disponibili": "{v} still available",
 "Da inizio anno": "Year to date",
 "Da inizio mese": "Month to date",
 "Mese precedente": "Previous month",
@@ -1365,7 +1370,26 @@ T.DICT = {
 "1 anno~orizzonte": "1 year",
 "tutto lo storico~orizzonte": "all history",
 "Sto scaricando lo storico da Interactive Brokers...": "Downloading the history from Interactive Brokers...",
-"Lo storico non c'e' ancora: premi Aggiorna per scaricarlo da Interactive Brokers.": "No history yet: tap Refresh to download it from Interactive Brokers."
+"Lo storico non c'e' ancora: premi Aggiorna per scaricarlo da Interactive Brokers.": "No history yet: tap Refresh to download it from Interactive Brokers.",
+"Sopra il budget": "Over budget",
+"In linea": "On track",
+"Spese di tutti i giorni del mese": "Everyday spending this month",
+"Al ritmo degli ultimi 7 giorni, a fine mese spendi": "At the pace of the last 7 days, by month end you spend",
+"{v} oltre il budget": "{v} over budget",
+"{v} sotto il budget": "{v} under budget",
+" di {b}": " of {b}",
+"Speso finora ": "Spent so far ",
+"{v} in piu'": "{v} more",
+"{v} in meno": "{v} less",
+" del ritmo di oggi.": " than today's pace.",
+"Ultimi {n} giorni: {v} al giorno.": "Last {n} days: {v} a day.",
+"Servono per i movimenti che arrivano senza l'importo gia' convertito (per esempio dal collegamento Revolut). Scrivi quanti {b} vale 1 unita' dell'altra valuta.": "Used for transactions that arrive without a converted amount (for example from the Revolut connection). Enter how many {b} 1 unit of the other currency is worth.",
+"Quanti {b} vale 1 {c}": "How many {b} is 1 {c} worth",
+"ricalcolati {n} movimenti": "{n} transactions recalculated",
+"Sembra scritto al contrario: 1 {c} vale circa {r} {b}.": "This looks reversed: 1 {c} is worth about {r} {b}.",
+"Correggi in {r}": "Change to {r}",
+"Cambio dell'app: ": "App exchange rate: ",
+"Cambio della banca: ": "Bank exchange rate: "
 },
 "de": {
 "Annulla": "Abbrechen",
@@ -1414,7 +1438,6 @@ T.DICT = {
 "tutti i giorni": "Alltag",
 "tetto ": "Limit ",
 "Spese di tutti i giorni": "Alltagsausgaben",
-"La tacca indica dove dovresti essere oggi (": "Die Markierung zeigt, wo du heute stehen solltest (Tag ",
 " giorni su ": " von ",
 "Costi fissi": "Fixkosten",
 "al mese": "pro Monat",
@@ -1739,7 +1762,6 @@ T.DICT = {
 "La valuta in cui vedi tutti i totali.": "Die Währung, in der du alle Summen siehst.",
 "Quello che entra sul conto in un mese normale, senza bonus.": "Was in einem normalen Monat auf dem Konto eingeht, ohne Boni.",
 "Cambi per i movimenti in altre valute": "Wechselkurse für Umsätze in anderen Währungen",
-"Servono solo per i file che non riportano gia' l'importo convertito. 1 unita' = quanti ": "Nur nötig für Dateien ohne bereits umgerechneten Betrag. 1 Einheit = wie viele ",
 "Pagamenti regolari dal conto principale. «Dal» serve per un cambio gia' previsto (per esempio una nuova rata dall'anno prossimo).": "Regelmäßige Zahlungen vom Hauptkonto. «Ab» ist für eine bereits geplante Änderung (zum Beispiel eine neue Rate ab nächstem Jahr).",
 "/mese": "/Monat",
 " (risparmio)": " (Sparen)",
@@ -2162,9 +2184,6 @@ T.DICT = {
 "Ricomincia": "Neu beginnen",
 "Fatto: l'app riparte da zero": "Erledigt: Die App beginnt von vorn",
 "Il ponte e' di una versione precedente: in Cloudflare incolla il nuovo ponte/worker.js (versione 1.1.0) e premi Deploy (vedi la guida).": "Die Brücke hat eine ältere Version: Füge in Cloudflare das neue ponte/worker.js (Version 1.1.0) ein und drücke Deploy (siehe Anleitung).",
-"La tacca indica dove dovresti essere oggi, giorno {d} su {n}: ": "Die Markierung zeigt, wo du heute sein solltest, Tag {d} von {n}: ",
-"{v} di troppo": "{v} zu viel",
-"{v} ancora disponibili": "{v} noch verfügbar",
 "Da inizio anno": "Seit Jahresbeginn",
 "Da inizio mese": "Seit Monatsbeginn",
 "Mese precedente": "Vormonat",
@@ -2356,7 +2375,26 @@ T.DICT = {
 "1 anno~orizzonte": "1 Jahr",
 "tutto lo storico~orizzonte": "gesamter Verlauf",
 "Sto scaricando lo storico da Interactive Brokers...": "Verlauf wird von Interactive Brokers geladen...",
-"Lo storico non c'e' ancora: premi Aggiorna per scaricarlo da Interactive Brokers.": "Noch kein Verlauf: Tippe auf Aktualisieren, um ihn von Interactive Brokers zu laden."
+"Lo storico non c'e' ancora: premi Aggiorna per scaricarlo da Interactive Brokers.": "Noch kein Verlauf: Tippe auf Aktualisieren, um ihn von Interactive Brokers zu laden.",
+"Sopra il budget": "Über dem Budget",
+"In linea": "Im Plan",
+"Spese di tutti i giorni del mese": "Alltagsausgaben im Monat",
+"Al ritmo degli ultimi 7 giorni, a fine mese spendi": "Im Tempo der letzten 7 Tage gibst du bis Monatsende aus",
+"{v} oltre il budget": "{v} über dem Budget",
+"{v} sotto il budget": "{v} unter dem Budget",
+" di {b}": " von {b}",
+"Speso finora ": "Bisher ausgegeben ",
+"{v} in piu'": "{v} mehr",
+"{v} in meno": "{v} weniger",
+" del ritmo di oggi.": " als das heutige Tempo.",
+"Ultimi {n} giorni: {v} al giorno.": "Letzte {n} Tage: {v} pro Tag.",
+"Servono per i movimenti che arrivano senza l'importo gia' convertito (per esempio dal collegamento Revolut). Scrivi quanti {b} vale 1 unita' dell'altra valuta.": "Für Buchungen ohne umgerechneten Betrag (zum Beispiel aus der Revolut-Verbindung). Gib ein, wie viele {b} 1 Einheit der anderen Währung wert ist.",
+"Quanti {b} vale 1 {c}": "Wie viele {b} ist 1 {c} wert",
+"ricalcolati {n} movimenti": "{n} Buchungen neu berechnet",
+"Sembra scritto al contrario: 1 {c} vale circa {r} {b}.": "Das scheint umgekehrt: 1 {c} ist etwa {r} {b} wert.",
+"Correggi in {r}": "Auf {r} ändern",
+"Cambio dell'app: ": "Kurs der App: ",
+"Cambio della banca: ": "Kurs der Bank: "
 }
 };
 
@@ -2504,6 +2542,19 @@ T.migrate = st => {
     Object.assign(st.portfolio, { history: [], divs: [], flows: [], hasFlows: false, lastSync: null, lastTry: null });
     T.pfSeal(st.portfolio);
   }
+  /* 1.9.2: i movimenti in altra valuta convertiti con il cambio dell'app ricordano il cambio usato
+     (riconosciuti dall'importo), cosi' correggendo il cambio si ricalcolano */
+  if (!st.meta.v192) {
+    const base = st.profile.currency || "CHF", fx = st.profile.fx || {};
+    for (const t of st.txs || []) {
+      if (t.fxr != null || t.cur === base || t.amt == null || !t.amtLoc) continue;
+      const r = +fx[t.cur];
+      if (r > 0 && Math.abs(t.amt - T.round2(t.amtLoc * r)) < 0.015) t.fxr = r;
+      else if (t.amt === t.amtLoc) t.fxr = 1;
+    }
+    st.meta.v192 = true;
+  }
+  if (T.fxReapply) T.fxReapply(st);
   st.schema = T.APP.schema;
   return st;
 };
@@ -3038,15 +3089,38 @@ T.mergeTxs = (st, rows, source) => {
     if (have.has(r.id)) { dup++; continue; }
     const pk = r.cur + "|" + T.round2(r.amtLoc), cand = pool[pk];
     if (cand) { const i = cand.findIndex(t => Math.abs(T.daysBetween(t.d, r.d)) <= 3); if (i > -1) { cand.splice(i, 1); dup++; continue; } }
-    let amt = r.amt;
-    if (amt == null) { const rate = r.cur === base ? 1 : fx[r.cur]; if (!rate) { noFx++; amt = r.amtLoc; } else amt = T.round2(r.amtLoc * rate); }
+    let amt = r.amt, fxr = null;
+    /* convertito con il cambio dell'app: si ricorda il cambio usato, cosi' se lo correggi il movimento si ricalcola */
+    if (amt == null) { const rate = r.cur === base ? 1 : +fx[r.cur]; if (!(rate > 0)) { noFx++; amt = r.amtLoc; if (r.cur !== base) fxr = 1; } else { amt = T.round2(r.amtLoc * rate); if (r.cur !== base) fxr = rate; } }
     const tx = { id: r.id, d: r.d, desc: r.desc, amt, amtLoc: r.amtLoc, cur: r.cur, src: source, rcat: r.rcat || "", acct: r.acct || "" };
+    if (fxr != null) tx.fxr = fxr;
     if (r.pending) tx.pending = true;
     Object.assign(tx, T.classify(tx, st));
     st.txs.push(tx); have.add(r.id); added++;
   }
   st.txs.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
   return { added, dup, noFx, total: rows.length, from: rows.length ? rows.reduce((m, r) => r.d < m ? r.d : m, rows[0].d) : null, to: rows.length ? rows.reduce((m, r) => r.d > m ? r.d : m, rows[0].d) : null };
+};
+/* ---------- cambi: valori indicativi per riconoscere un cambio scritto al contrario ---------- */
+/* quanti dollari vale 1 unita' (solo come riferimento, non per convertire) */
+const FX_USD = { USD: 1, EUR: 1.16, CHF: 1.25, GBP: 1.34 };
+T.fxRef = (cur, base) => FX_USD[cur] && FX_USD[base] ? FX_USD[cur] / FX_USD[base] : null;
+/* null se il cambio e' plausibile; altrimenti il valore corretto (1 / v) quando il cambio sembra rovesciato */
+T.fxSuspect = (cur, base, v) => {
+  const ref = T.fxRef(cur, base); v = +v;
+  if (!ref || !(v > 0)) return null;
+  const off = Math.abs(Math.log(v / ref)), inv = Math.abs(Math.log((1 / v) / ref));
+  return off > Math.log(1.06) && inv < off / 2 ? Math.round(10000 / v) / 10000 : null;
+};
+/* ricalcola i movimenti convertiti con il cambio dell'app quando il cambio cambia; restituisce quanti */
+T.fxReapply = st => {
+  const base = st.profile.currency || "CHF", fx = st.profile.fx || {}; let n = 0;
+  for (const t of st.txs || []) {
+    if (t.fxr == null || t.cur === base) continue;
+    const r = +fx[t.cur]; if (!(r > 0) || r === t.fxr) continue;
+    t.amt = T.round2(t.amtLoc * r); t.fxr = r; n++;
+  }
+  return n;
 };
 })();
 
@@ -3236,6 +3310,23 @@ T.aggregate = (st, f) => {
     total += r.v; n++; if (r.vac) vac += r.v;
   }
   return { months, cats, merch, days, wd, total, n, vac };
+};
+
+/* mese: speso finora e proiezione a fine mese.
+   I giorni che restano si stimano con la media degli ultimi 7 giorni senza vacanza (anche del mese prima),
+   non con la media dall'inizio del mese: due giorni di spese forti a inizio mese non gonfiano la previsione. */
+T.monthProjection = (st, mk, day, end) => {
+  const days = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();
+  day = Math.min(Math.max(day | 0, 1), days);
+  const spent = T.aggregate(st, { months: new Set([mk]) }).total;
+  const cov = T.coverage(st), first = cov ? cov.from : null;
+  const vacDay = d => (st.vacations || []).some(v => d >= v.from && d <= (v.to || "9999-12-31"));
+  const last = end || mk + "-" + String(day).padStart(2, "0");
+  const perDay = {}; for (const r of T.spendRows(st)) if (!r.vac && r.d <= last) perDay[r.d] = (perDay[r.d] || 0) + r.v;
+  let sum = 0, n = 0;
+  for (let i = 0; i < 31 && n < 7; i++) { const d = T.addDays(last, -i); if (first && d < first) break; if (vacDay(d)) continue; sum += perDay[d] || 0; n++; }
+  const rate = n ? sum / n : (day ? spent / day : 0), left = days - day;
+  return { days, day, left, spent, rate, recentDays: n, proj: spent + Math.max(0, rate) * left };
 };
 
 /* settimana: speso (senza vacanze) contro il tetto */
@@ -4297,6 +4388,15 @@ T.progress = (value, max, color, tick) => {
   if (tick != null && max > 0) track.appendChild(T.h("div.tick", { style: { insetInlineStart: (T.clamp(tick / max, 0, 1) * 100).toFixed(1) + "%" } }));
   return track;
 };
+/* barra del mese: 1 a sinistra, ultimo giorno a destra, la tacca di oggi con il giorno scritto sotto */
+T.monthBar = (value, max, color, day, days) => {
+  const pos = days > 0 ? T.clamp(day / days, 0, 1) * 100 : 0;
+  const scale = T.h("div.mscale", { "aria-hidden": "true" });
+  if (pos > 8) scale.appendChild(T.h("span.s0", "1"));
+  if (pos < 92) scale.appendChild(T.h("span.s1", String(days)));
+  scale.appendChild(T.h("span.sd", { style: { insetInlineStart: T.clamp(pos, 3, 97).toFixed(1) + "%" } }, String(day)));
+  return T.h("div.mbar", T.progress(value, max, color, max * day / days), scale);
+};
 T.icon = name => {
   const P = {
     home: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
@@ -4730,13 +4830,22 @@ A.renderHome = main => {
     const monthDays = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();
     const elapsed = mk === T.today().slice(0, 7) ? +T.today().slice(8) : +cov.to.slice(8);
     const budgetM = pic.plan.variable;
-    main.appendChild(h("div.card", h("h2", T.fmt.month(mk)),
-      h("div.row.between", h("span", T.tr("Spese di tutti i giorni")), h("b", A.money(agg.total) + " / " + A.money(budgetM))),
-      T.progress(agg.total, budgetM, agg.total > budgetM ? "var(--bad)" : "var(--brand2)", budgetM * elapsed / monthDays),
-      (() => { const target = budgetM * elapsed / monthDays, diff = agg.total - target;
-        return h("div.small.muted", { style: { marginBlockStart: "6px" } }, T.tr("La tacca indica dove dovresti essere oggi, giorno {d} su {n}: ", { d: elapsed, n: monthDays }), h("b", { style: { color: "var(--ink)" } }, A.money(target)), " (",
-          h("span", { style: { color: diff > 0 ? "var(--bad)" : "var(--ok)", fontWeight: 700 } }, diff > 0 ? T.tr("{v} di troppo", { v: A.money(diff) }) : T.tr("{v} ancora disponibili", { v: A.money(-diff) })), ")."); })(),
-      h("div.kpis", { style: { marginBlockStart: "12px" } }, T.kpi(T.tr("Costi fissi"), A.money(pic.now.fixed), T.tr("al mese")), T.kpi(T.tr("Tasso di risparmio"), pic.rateNow == null ? "-" : T.fmt.pct(pic.rateNow), pic.income ? T.tr("su ") + A.money(pic.income) + T.tr(" netti") : T.tr("inserisci il reddito")))));
+    /* previsione a fine mese: speso finora piu' i giorni che restano al ritmo degli ultimi 7 giorni */
+    const isNow = mk === T.today().slice(0, 7);
+    const pr = T.monthProjection(S, mk, elapsed, isNow && !T.bankConnected(S) && cov.to < T.today() ? cov.to : null);
+    const target = budgetM * elapsed / monthDays, diff = agg.total - target, over = pr.proj - budgetM, done = pr.left <= 0;
+    const mc = h("div.card#monthCard",
+      h("div.row.between", h("h2", { style: { margin: 0 } }, T.fmt.month(mk)),
+        budgetM > 0 ? h("span.pill." + (over > 0 ? "bad" : "ok"), over > 0 ? T.tr("Sopra il budget") : T.tr("In linea")) : null),
+      h("div.small.muted", { style: { marginBlockStart: "8px" } }, done ? T.tr("Spese di tutti i giorni del mese") : T.tr("Al ritmo degli ultimi 7 giorni, a fine mese spendi")),
+      h("div.mproj", A.money(done ? agg.total : pr.proj)),
+      budgetM > 0 ? h("div.small", h("b", { style: { color: over > 0 ? "var(--bad)" : "var(--ok)" } }, over > 0 ? T.tr("{v} oltre il budget", { v: A.money(over) }) : T.tr("{v} sotto il budget", { v: A.money(-over) })), T.tr(" di {b}", { b: A.money(budgetM) })) : null,
+      T.monthBar(agg.total, budgetM, agg.total > budgetM ? "var(--bad)" : diff > 0 ? "var(--accent2)" : "var(--brand2)", elapsed, monthDays),
+      done ? null : h("div.small.muted", T.tr("Speso finora "), h("b", { style: { color: "var(--ink)" } }, A.money(agg.total)), ", ",
+        h("b", { style: { color: diff > 0 ? "var(--bad)" : "var(--ok)" } }, diff > 0 ? T.tr("{v} in piu'", { v: A.money(diff) }) : T.tr("{v} in meno", { v: A.money(-diff) })),
+        T.tr(" del ritmo di oggi."), pr.recentDays ? h("span", " " + T.tr("Ultimi {n} giorni: {v} al giorno.", { n: pr.recentDays, v: A.money(pr.rate) })) : null),
+      h("div.kpis", { style: { marginBlockStart: "12px" } }, T.kpi(T.tr("Costi fissi"), A.money(pic.now.fixed), T.tr("al mese")), T.kpi(T.tr("Tasso di risparmio"), pic.rateNow == null ? "-" : T.fmt.pct(pic.rateNow), pic.income ? T.tr("su ") + A.money(pic.income) + T.tr(" netti") : T.tr("inserisci il reddito"))));
+    main.appendChild(mc);
   }
   /* portafoglio (Interactive Brokers) */
   A.pfHomeCard(main);
@@ -4989,7 +5098,8 @@ A.editTx = t => {
   const kindSel = T.selectField(T.tr("Tipo di movimento escluso"), st.kind, Object.entries(T.EXCLUDE_KINDS), v => st.kind = v);
   const sync = () => { catSel.hidden = st.flow !== "spesa"; kindSel.hidden = st.flow !== "escluso"; };
   const body = h("div",
-    h("div.note", h("b", t.desc), h("div", T.fmt.date(t.d) + " \u00b7 " + T.fmt.n2(t.amt) + " " + S.profile.currency + (t.cur !== S.profile.currency ? " (" + T.fmt.n2(t.amtLoc) + " " + t.cur + ")" : "") + (t.rcat ? " \u00b7 " + t.rcat : ""))),
+    h("div.note", h("b", t.desc), h("div", T.fmt.date(t.d) + " \u00b7 " + T.fmt.n2(t.amt) + " " + S.profile.currency + (t.cur !== S.profile.currency ? " (" + T.fmt.n2(t.amtLoc) + " " + t.cur + ")" : "") + (t.rcat ? " \u00b7 " + t.rcat : "")),
+      t.cur !== S.profile.currency && t.amtLoc ? h("div.small.muted", (t.fxr ? T.tr("Cambio dell'app: ") : T.tr("Cambio della banca: ")) + "1 " + t.cur + " = " + T.fmt.rate(t.fxr || Math.abs(t.amt / t.amtLoc)) + " " + S.profile.currency) : null),
     h("div", { style: { blockSize: "12px" } }),
     h("div.lbl", T.tr("Che cos'e'")),
     T.seg([["spesa", T.tr("Spesa")], ["escluso", T.tr("Non e' una spesa")], ["entrata", T.tr("Entrata")]], st.flow, v => { st.flow = v; sync(); }),
@@ -5442,8 +5552,23 @@ A.renderSub = (main, sub) => {
     pf.appendChild(T.selectField(T.tr("Valuta di base"), S.profile.currency, CURRENCIES, v => { S.profile.currency = v; save(); }, { hint: T.tr("La valuta in cui vedi tutti i totali.") }));
     pf.appendChild(T.numField(T.tr("Reddito netto al mese"), S.profile.incomeMonthly, v => { S.profile.incomeMonthly = v || 0; save(); }, { hint: T.tr("Quello che entra sul conto in un mese normale, senza bonus.") }));
     pf.appendChild(h("h2", { style: { marginBlockStart: "14px" } }, T.tr("Cambi per i movimenti in altre valute")));
-    pf.appendChild(h("p.sub", T.tr("Servono solo per i file che non riportano gia' l'importo convertito. 1 unita' = quanti ") + S.profile.currency + "."));
-    for (const c of ["EUR", "USD", "GBP"].filter(c => c !== S.profile.currency)) pf.appendChild(T.numField("1 " + c + " =", (S.profile.fx || {})[c], v => { S.profile.fx = S.profile.fx || {}; S.profile.fx[c] = v; save(); }, { step: 0.001 }));
+    const base = S.profile.currency;
+    pf.appendChild(h("p.sub", T.tr("Servono per i movimenti che arrivano senza l'importo gia' convertito (per esempio dal collegamento Revolut). Scrivi quanti {b} vale 1 unita' dell'altra valuta.", { b: base })));
+    for (const c of ["EUR", "USD", "GBP"].filter(c => c !== base)) {
+      const box = h("div.fxbox"), info = h("div.hint"), warn = h("div");
+      const fld = T.numField(T.tr("Quanti {b} vale 1 {c}", { c, b: base }), (S.profile.fx || {})[c], v => set(v, false), { step: 0.0001 });
+      const inp = fld.querySelector("input");
+      const show = (n) => {
+        const v = +(S.profile.fx || {})[c];
+        T.clear(info); T.clear(warn);
+        if (v > 0) info.appendChild(h("span", "1 " + c + " = " + T.fmt.rate(v) + " " + base + " \u00b7 250 " + c + " = " + T.fmt.n2(250 * v) + " " + base + (n ? " \u00b7 " + T.tr("ricalcolati {n} movimenti", { n }) : "")));
+        const fix = T.fxSuspect(c, base, v);
+        if (fix) warn.appendChild(h("div.note.warn", { style: { marginBlockStart: "6px" } }, T.tr("Sembra scritto al contrario: 1 {c} vale circa {r} {b}.", { c, r: T.fmt.rate(T.fxRef(c, base)), b: base }), " ",
+          h("button.btn.ghost", { type: "button", onclick: () => { inp.value = fix; set(fix, true); } }, T.tr("Correggi in {r}", { r: T.fmt.rate(fix) }))));
+      };
+      const set = (v) => { S.profile.fx = S.profile.fx || {}; S.profile.fx[c] = v; const n = v > 0 ? T.fxReapply(S) : 0; save(); show(n); };
+      fld.appendChild(info); box.appendChild(fld); box.appendChild(warn); pf.appendChild(box); show(0);
+    }
   } else if (sub === "fissi") {
     card.appendChild(h("h2", T.tr("Costi fissi")));
     card.appendChild(h("p.sub", T.tr("Pagamenti regolari dal conto principale. \u00abDal\u00bb serve per un cambio gia' previsto (per esempio una nuova rata dall'anno prossimo).")));

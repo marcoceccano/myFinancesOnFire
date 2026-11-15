@@ -45,6 +45,8 @@ Problemi reali visti durante lo sviluppo, con la soluzione adottata. Prima di to
 - **Regole condivise in famiglia.** Se una regola arriva dall'altro telefono, bisogna riclassificare (`T.reclassifyAll`) e unire di nuovo.
 - **Reddito netto mensile.** Se viene da una media che comprende bonus e azioni, il tasso di risparmio e il risparmio del FIRE risultano gonfiati. Vedi il backlog.
 
+- **Cambi**: `profile.fx[c]` e' quanti franchi (valuta di base) vale 1 unita' di `c`. Scritto al contrario (1,08 invece di 0,93) gonfia le spese in euro. Ogni conversione fatta dall'app salva il cambio in `tx.fxr`: chi cambia `amt` di un movimento convertito deve aggiornare anche `fxr`, oppure usare `T.fxReapply`.
+
 ## Ponte e servizi esterni
 
 - **La chiave privata di Enable Banking** può essere PKCS#8 (`BEGIN PRIVATE KEY`) o PKCS#1 (`BEGIN RSA PRIVATE KEY`): il ponte le accetta tutte e due. Nelle variabili di Cloudflare gli a capo possono arrivare come `\n` letterali.

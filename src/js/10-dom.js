@@ -77,6 +77,15 @@ T.progress = (value, max, color, tick) => {
   if (tick != null && max > 0) track.appendChild(T.h("div.tick", { style: { insetInlineStart: (T.clamp(tick / max, 0, 1) * 100).toFixed(1) + "%" } }));
   return track;
 };
+/* barra del mese: 1 a sinistra, ultimo giorno a destra, la tacca di oggi con il giorno scritto sotto */
+T.monthBar = (value, max, color, day, days) => {
+  const pos = days > 0 ? T.clamp(day / days, 0, 1) * 100 : 0;
+  const scale = T.h("div.mscale", { "aria-hidden": "true" });
+  if (pos > 8) scale.appendChild(T.h("span.s0", "1"));
+  if (pos < 92) scale.appendChild(T.h("span.s1", String(days)));
+  scale.appendChild(T.h("span.sd", { style: { insetInlineStart: T.clamp(pos, 3, 97).toFixed(1) + "%" } }, String(day)));
+  return T.h("div.mbar", T.progress(value, max, color, max * day / days), scale);
+};
 T.icon = name => {
   const P = {
     home: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",

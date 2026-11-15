@@ -47,6 +47,19 @@ T.migrate = st => {
     Object.assign(st.portfolio, { history: [], divs: [], flows: [], hasFlows: false, lastSync: null, lastTry: null });
     T.pfSeal(st.portfolio);
   }
+  /* 1.9.2: i movimenti in altra valuta convertiti con il cambio dell'app ricordano il cambio usato
+     (riconosciuti dall'importo), cosi' correggendo il cambio si ricalcolano */
+  if (!st.meta.v192) {
+    const base = st.profile.currency || "CHF", fx = st.profile.fx || {};
+    for (const t of st.txs || []) {
+      if (t.fxr != null || t.cur === base || t.amt == null || !t.amtLoc) continue;
+      const r = +fx[t.cur];
+      if (r > 0 && Math.abs(t.amt - T.round2(t.amtLoc * r)) < 0.015) t.fxr = r;
+      else if (t.amt === t.amtLoc) t.fxr = 1;
+    }
+    st.meta.v192 = true;
+  }
+  if (T.fxReapply) T.fxReapply(st);
   st.schema = T.APP.schema;
   return st;
 };

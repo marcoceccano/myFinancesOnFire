@@ -1,7 +1,7 @@
 /* myFinances on FIRE · utilita' comuni (nessuna dipendenza esterna) */
 "use strict";
 const T = (typeof globalThis !== "undefined" ? globalThis : window).T = {};
-T.APP = { name: "myFinances on FIRE", id: "myfinances-on-fire", version: "1.9.1", schema: 1 };
+T.APP = { name: "myFinances on FIRE", id: "myfinances-on-fire", version: "1.9.2", schema: 1 };
 
 /* ---------- numeri e date ---------- */
 T.round2 = v => Math.round(v * 100) / 100;
@@ -129,6 +129,7 @@ T.fmt = {
   n2: v => new Intl.NumberFormat(T.fmt.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v),
   money: v => T.fmt.n0(v) + " " + T.fmt.cur,
   money2: v => T.fmt.n2(v) + " " + T.fmt.cur,
+  rate: v => new Intl.NumberFormat(T.fmt.locale, { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(v),
   k: v => Math.abs(v) >= 1e6 ? T.fmt.n1(v / 1e6) + T.tr(" Mio") : Math.abs(v) >= 1e4 ? T.fmt.n0(v / 1e3) + "k" : T.fmt.n0(v),
   pct: v => T.fmt.n0(v * 100) + "%",
   pct1: v => T.fmt.n1(v * 100) + "%",

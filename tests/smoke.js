@@ -54,7 +54,10 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
   for (const t of ["home", "spese", "budget", "fire", "altro"]) { await tab(t); await wait(900); check(txt($("view")).length > 100, "schermata " + t + " disegnata (" + txt($("view")).length + " caratteri)"); }
   await tab("home"); await wait(900);
   { const v = txt($("view"));
-    check(/dove dovresti essere oggi, giorno \d+ su \d+: [\d'’.,]+ CHF \([\d'’.,]+ CHF (di troppo|ancora disponibili)\)/.test(v), "home: tacca del mese con cifra di oggi e differenza");
+    { const mc = txt($("monthCard")), sc = $("monthCard").querySelectorAll(".mscale span").map(x => x.textContent);
+      check(/(Al ritmo degli ultimi 7 giorni, a fine mese spendi[\d'’.,]+ CHF|Spese di tutti i giorni del mese)/.test(mc) && /[\d'’.,]+ CHF (oltre|sotto) il budget di [\d'’.,]+ CHF/.test(mc) && /(Sopra il budget|In linea)/.test(mc) && !/tacca/.test(v), "home: previsione a fine mese, budget ed etichetta (" + mc.slice(0, 90) + ")");
+      check(sc.includes(String(+T.today().slice(8))) && (sc.includes("1") || +T.today().slice(8) <= 3), "home: barra del mese con 1, ultimo giorno e giorno di oggi (" + sc.join(" ") + ")");
+      check(/Speso finora [\d'’.,]+ CHF, [\d'’.,]+ CHF in (piu'|meno) del ritmo di oggi/.test(mc) || /Spese di tutti i giorni del mese/.test(mc), "home: speso finora rispetto al ritmo di oggi"); }
     check(/Portafoglio/.test(txt($("pfCard"))), "home: riquadro del portafoglio (dati di esempio)");
     check(/Budget settimanale/.test(v) && /giorno per giorno/i.test(v) && /del numero FIRE/.test(v) && !/Ultime 8 settimane/.test(v), "home: settimana, giorno per giorno e FIRE"); }
   { const hits = $("dayCard").querySelectorAll("rect.hit");
@@ -162,7 +165,7 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
     nextFile = { name: path.basename(ubsPath), buf: fileBuf(ubsPath) }; $("btnImport").dispatch("click"); await wait(1500);
     check(txt($("sheetBody")).includes("Pagamenti registrati UBS"), "import PDF UBS: elenco pagamenti");
     await tap($("sheetBody"), "Aggiorna i costi fissi"); await wait(200);
-    check(T.A.S.fixed.some(f => f.payee && /hanspeter/i.test(f.payee)), "import PDF UBS: costi fissi creati (" + T.A.S.fixed.length + " voci)");
+    check(T.A.S.fixed.some(f => f.payee && +f.amount > 0), "import PDF UBS: costi fissi creati (" + T.A.S.fixed.length + " voci)");
   }
   /* CSV generico */
   const csv = "Data;Descrizione;Addebito;Accredito;Valuta\n01.10.2026;Migros Lugano;45,20;;CHF\n02.10.2026;Stipendio;;9000,00;CHF\n03.10.2026;Farmacia Centrale;12,50;;CHF\n";

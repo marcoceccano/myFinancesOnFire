@@ -78,6 +78,23 @@ T.aggregate = (st, f) => {
   return { months, cats, merch, days, wd, total, n, vac };
 };
 
+/* mese: speso finora e proiezione a fine mese.
+   I giorni che restano si stimano con la media degli ultimi 7 giorni senza vacanza (anche del mese prima),
+   non con la media dall'inizio del mese: due giorni di spese forti a inizio mese non gonfiano la previsione. */
+T.monthProjection = (st, mk, day, end) => {
+  const days = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();
+  day = Math.min(Math.max(day | 0, 1), days);
+  const spent = T.aggregate(st, { months: new Set([mk]) }).total;
+  const cov = T.coverage(st), first = cov ? cov.from : null;
+  const vacDay = d => (st.vacations || []).some(v => d >= v.from && d <= (v.to || "9999-12-31"));
+  const last = end || mk + "-" + String(day).padStart(2, "0");
+  const perDay = {}; for (const r of T.spendRows(st)) if (!r.vac && r.d <= last) perDay[r.d] = (perDay[r.d] || 0) + r.v;
+  let sum = 0, n = 0;
+  for (let i = 0; i < 31 && n < 7; i++) { const d = T.addDays(last, -i); if (first && d < first) break; if (vacDay(d)) continue; sum += perDay[d] || 0; n++; }
+  const rate = n ? sum / n : (day ? spent / day : 0), left = days - day;
+  return { days, day, left, spent, rate, recentDays: n, proj: spent + Math.max(0, rate) * left };
+};
+
 /* settimana: speso (senza vacanze) contro il tetto */
 T.week = (st, start) => {
   const end = T.addDays(start, 6), pic = T.picture(st);

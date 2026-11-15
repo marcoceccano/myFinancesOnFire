@@ -121,3 +121,39 @@ process.exitCode = fails ? 1 : 0;
 }
 { const src = fs.readFileSync(path.join(D, "30-main.js"), "utf8");
   eq(/if \(w === lastW\) return;/.test(src) && /INPUT\|TEXTAREA\|SELECT/.test(src), true, "la tastiera non chiude i campi di testo"); }
+/* 1.9.2: cambio dell'app ricordato sul movimento, ricalcolo quando lo correggi, cambio rovesciato riconosciuto */
+{ const st = T.newState(); st.profile.fx = { EUR: 1.08 };
+  T.mergeTxs(st, [{ d: "2026-11-10", desc: "Negozio Milano", rcat: "Esercente", amtLoc: -250, cur: "EUR", amt: null, fee: 0, acct: "Revolut (EUR)" },
+    { d: "2026-11-11", desc: "Libreria", rcat: "Esercente", amtLoc: -100, cur: "EUR", amt: -93.2, fee: 0, acct: "Estratto" }], "revolut-api");
+  const a = st.txs.find(t => t.desc === "Negozio Milano"), b = st.txs.find(t => t.desc === "Libreria");
+  eq([a.amt, a.fxr, b.fxr], [-270, 1.08, undefined], "cambio dell'app ricordato solo sui movimenti che ha convertito");
+  eq([T.fxSuspect("EUR", "CHF", 1.08), T.fxSuspect("EUR", "CHF", 0.93), T.fxSuspect("EUR", "CHF", 0.87), T.fxSuspect("GBP", "CHF", 1.07), T.fxSuspect("GBP", "CHF", 0.93), T.fxSuspect("USD", "CHF", 1.25)],
+    [0.9259, null, null, null, 1.0753, 0.8], "cambio rovesciato riconosciuto, cambi plausibili accettati");
+  st.profile.fx.EUR = 0.93;
+  eq([T.fxReapply(st), a.amt, a.fxr, b.amt, T.fxReapply(st)], [1, -232.5, 0.93, -93.2, 0], "correggendo il cambio si ricalcola solo cio' che l'app aveva convertito");
+  /* dati salvati prima della 1.9.2: il cambio usato si riconosce dall'importo */
+  const old = T.newState(); old.profile.fx = { EUR: 1.08 }; old.meta = {};
+  old.txs = [{ id: "x1", d: "2026-11-10", desc: "A", amtLoc: -250, amt: -270, cur: "EUR", flow: "spesa", cat: "shopping" },
+    { id: "x2", d: "2026-11-10", desc: "B", amtLoc: -150.99, amt: -140.63, cur: "EUR", flow: "spesa", cat: "shopping" },
+    { id: "x3", d: "2026-11-10", desc: "C", amtLoc: -20, amt: -20, cur: "CHF", flow: "spesa", cat: "shopping" }];
+  T.migrate(old);
+  eq([old.txs[0].fxr, old.txs[1].fxr, old.txs[2].fxr, old.meta.v192], [1.08, undefined, undefined, true], "1.9.2: movimenti gia' convertiti dall'app riconosciuti");
+  old.profile.fx.EUR = 0.93; T.migrate(old);
+  eq([old.txs[0].amt, old.txs[1].amt], [-232.5, -140.63], "1.9.2: un cambio corretto da un altro telefono si applica all'avvio");
+}
+/* 1.9.2: proiezione del mese con il ritmo degli ultimi 7 giorni */
+{ const st = T.newState(); st.vacations = [];
+  const add = (d, v) => st.txs.push({ id: "p" + st.txs.length, d, desc: "x", amt: -v, amtLoc: -v, cur: "CHF", flow: "spesa", cat: "alimentari" });
+  for (let i = 1; i <= 31; i++) add("2026-10-" + String(i).padStart(2, "0"), 50);
+  add("2026-11-01", 900); add("2026-11-02", 300);
+  const p = T.monthProjection(st, "2026-11", 2);
+  eq([p.days, p.left, p.spent, p.recentDays, Math.round(p.rate), Math.round(p.proj)], [30, 28, 1200, 7, Math.round((1200 + 250) / 7), Math.round(1200 + 1450 / 7 * 28)], "proiezione: spese forti dei primi giorni pesano solo nella settimana");
+  const lin = 1200 / 2 * 30; eq(p.proj < lin / 2, true, "proiezione: molto sotto la proiezione lineare (" + Math.round(p.proj) + " invece di " + lin + ")");
+  st.vacations = [{ from: "2026-10-28", to: "2026-10-31", label: "via" }];
+  const q = T.monthProjection(st, "2026-11", 2);
+  eq([q.recentDays, Math.round(q.rate)], [7, Math.round((1200 + 5 * 50) / 7)], "proiezione: i giorni di vacanza non contano nel ritmo");
+  const e = T.monthProjection(st, "2026-11", 30);
+  eq([e.left, e.proj], [0, e.spent], "proiezione: a fine mese e' quanto speso");
+
+}
+process.exitCode = fails ? 1 : 0;

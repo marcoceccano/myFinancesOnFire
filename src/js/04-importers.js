@@ -172,14 +172,37 @@ T.mergeTxs = (st, rows, source) => {
     if (have.has(r.id)) { dup++; continue; }
     const pk = r.cur + "|" + T.round2(r.amtLoc), cand = pool[pk];
     if (cand) { const i = cand.findIndex(t => Math.abs(T.daysBetween(t.d, r.d)) <= 3); if (i > -1) { cand.splice(i, 1); dup++; continue; } }
-    let amt = r.amt;
-    if (amt == null) { const rate = r.cur === base ? 1 : fx[r.cur]; if (!rate) { noFx++; amt = r.amtLoc; } else amt = T.round2(r.amtLoc * rate); }
+    let amt = r.amt, fxr = null;
+    /* convertito con il cambio dell'app: si ricorda il cambio usato, cosi' se lo correggi il movimento si ricalcola */
+    if (amt == null) { const rate = r.cur === base ? 1 : +fx[r.cur]; if (!(rate > 0)) { noFx++; amt = r.amtLoc; if (r.cur !== base) fxr = 1; } else { amt = T.round2(r.amtLoc * rate); if (r.cur !== base) fxr = rate; } }
     const tx = { id: r.id, d: r.d, desc: r.desc, amt, amtLoc: r.amtLoc, cur: r.cur, src: source, rcat: r.rcat || "", acct: r.acct || "" };
+    if (fxr != null) tx.fxr = fxr;
     if (r.pending) tx.pending = true;
     Object.assign(tx, T.classify(tx, st));
     st.txs.push(tx); have.add(r.id); added++;
   }
   st.txs.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
   return { added, dup, noFx, total: rows.length, from: rows.length ? rows.reduce((m, r) => r.d < m ? r.d : m, rows[0].d) : null, to: rows.length ? rows.reduce((m, r) => r.d > m ? r.d : m, rows[0].d) : null };
+};
+/* ---------- cambi: valori indicativi per riconoscere un cambio scritto al contrario ---------- */
+/* quanti dollari vale 1 unita' (solo come riferimento, non per convertire) */
+const FX_USD = { USD: 1, EUR: 1.16, CHF: 1.25, GBP: 1.34 };
+T.fxRef = (cur, base) => FX_USD[cur] && FX_USD[base] ? FX_USD[cur] / FX_USD[base] : null;
+/* null se il cambio e' plausibile; altrimenti il valore corretto (1 / v) quando il cambio sembra rovesciato */
+T.fxSuspect = (cur, base, v) => {
+  const ref = T.fxRef(cur, base); v = +v;
+  if (!ref || !(v > 0)) return null;
+  const off = Math.abs(Math.log(v / ref)), inv = Math.abs(Math.log((1 / v) / ref));
+  return off > Math.log(1.06) && inv < off / 2 ? Math.round(10000 / v) / 10000 : null;
+};
+/* ricalcola i movimenti convertiti con il cambio dell'app quando il cambio cambia; restituisce quanti */
+T.fxReapply = st => {
+  const base = st.profile.currency || "CHF", fx = st.profile.fx || {}; let n = 0;
+  for (const t of st.txs || []) {
+    if (t.fxr == null || t.cur === base) continue;
+    const r = +fx[t.cur]; if (!(r > 0) || r === t.fxr) continue;
+    t.amt = T.round2(t.amtLoc * r); t.fxr = r; n++;
+  }
+  return n;
 };
 })();
