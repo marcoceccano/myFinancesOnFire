@@ -56,19 +56,18 @@ A.renderSpese = main => {
   const days = dFrom <= dTo ? T.daysBetween(dFrom, dTo) + 1 : 0;
   const withFixed = !!ui.withFixed;
 
-  /* testa: periodo, costi fissi, vacanze */
+  /* testa: periodo e costi fissi */
   const pseg = T.seg([["anno", T.tr("Da inizio anno")], ["mese", T.tr("Da inizio mese")], ["prec", T.tr("Mese precedente")], ["custom", T.tr("Personalizzato")]], per.key, v => { ui.period = v; ui.page = 0; A.render(); });
   pseg.classList.add("g2");
   const head = h("div.card#periodCard", pseg,
     per.key === "custom" ? h("div.grid2", { style: { marginBlockStart: "10px" } }, dateIn(T.tr("Dal"), from, v => { ui.from = v; ui.page = 0; A.render(); }), dateIn(T.tr("Al"), to, v => { ui.to = v; ui.page = 0; A.render(); })) : null,
     h("div.small.muted", { style: { marginBlock: "8px 10px" } }, T.tr("Dal {a} al {b}", { a: T.fmt.date(from), b: T.fmt.date(to) }) + " \u00b7 " + days + (days === 1 ? T.tr(" giorno") : T.tr(" giorni"))),
     T.seg([["var", T.tr("Solo spese variabili")], ["fissi", T.tr("Con i costi fissi")]], withFixed ? "fissi" : "var", v => { ui.withFixed = v === "fissi"; A.render(); }),
-    h("label.row", { style: { gap: "8px", marginBlockStart: "8px" } }, h("input", { type: "checkbox", checked: ui.vac, onchange: e => { ui.vac = e.target.checked; A.render(); } }), T.tr("Includi le vacanze")),
     stale ? h("div.note.warn", { style: { marginBlockStart: "8px" } }, T.tr("Ultimo movimento il {d}: aggiorna Revolut o importa l'estratto per completare il periodo.", { d: T.fmt.date(cov.to) })) : null);
   main.appendChild(head);
   if (!days) { main.appendChild(h("div.card.empty", h("p", T.tr("Nessun dato in questo periodo.")))); return; }
 
-  const agg = T.aggregate(S, { from: dFrom, to: dTo, vac: ui.vac });
+  const agg = T.aggregate(S, { from: dFrom, to: dTo });
   const fx = withFixed ? T.fixedInRange(S, dFrom, dTo) : { total: 0, items: [] };
   const total = agg.total + fx.total, mFactor = days / T.DAYS_PER_MONTH;
   main.appendChild(h("div.kpis.k4",
@@ -82,7 +81,7 @@ A.renderSpese = main => {
   const bk = A.buckets(dFrom, dTo), idx = {};
   bk.list.forEach((b, i) => { for (let d = b.from; d <= b.to; d = T.addDays(d, 1)) idx[d] = i; });
   const sums = bk.list.map(() => ({}));
-  for (const r of T.spendRows(S)) { const i = idx[r.d]; if (i == null || (!ui.vac && r.vac)) continue; sums[i][r.cat] = (sums[i][r.cat] || 0) + r.v; }
+  for (const r of T.spendRows(S)) { const i = idx[r.d]; if (i == null) continue; sums[i][r.cat] = (sums[i][r.cat] || 0) + r.v; }
   const top = Object.entries(agg.cats).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
   const pic = T.picture(S), fixM = withFixed ? T.fixedMonthly(S).cost : 0;
   const factor = bk.gran === "mese" ? 1 : bk.gran === "settimana" ? 12 / 52 : 12 / 365;
@@ -130,7 +129,7 @@ A.renderSpese = main => {
   q.addEventListener("change", () => { ui.q = q.value; ui.page = 0; A.render(); });
   c4.appendChild(T.seg([["spesa", T.tr("Spese")], ["escluso", T.tr("Esclusi")], ["entrata", T.tr("Entrate")]], ui.flow, v => { ui.flow = v; ui.page = 0; A.render(); }));
   c4.appendChild(h("div", { style: { blockSize: "8px" } })); c4.appendChild(q);
-  const rows = S.txs.filter(t => t.flow === ui.flow && t.d >= dFrom && t.d <= dTo && (ui.vac || ui.flow !== "spesa" || !T.isVacation(t, S)) && (!ui.q || (t.desc + " " + (t.note || "")).toLowerCase().includes(ui.q.toLowerCase()))).slice().reverse();
+  const rows = S.txs.filter(t => t.flow === ui.flow && t.d >= dFrom && t.d <= dTo && (!ui.q || (t.desc + " " + (t.note || "")).toLowerCase().includes(ui.q.toLowerCase()))).slice().reverse();
   const PG = 40, pages = Math.max(1, Math.ceil(rows.length / PG)); ui.page = Math.min(ui.page, pages - 1);
   const lst = h("div.list");
   for (const t of rows.slice(ui.page * PG, ui.page * PG + PG)) lst.appendChild(A.txRow(t));
@@ -144,7 +143,7 @@ A.renderSpese = main => {
 /* dettaglio di una parte delle spese (colonna, categoria, esercente): si apre dal basso */
 A.spendSheet = o => {
   const S = A.S, ui = A.ui;
-  const rows = T.spendRows(S).filter(r => r.d >= o.from && r.d <= o.to && (ui.vac || !r.vac) && (!o.cat || r.cat === o.cat) && (!o.merch || (r.t.note || r.t.desc) === o.merch)).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.v - a.v);
+  const rows = T.spendRows(S).filter(r => r.d >= o.from && r.d <= o.to && (!o.cat || r.cat === o.cat) && (!o.merch || (r.t.note || r.t.desc) === o.merch)).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.v - a.v);
   const fx = o.withFixed && !o.cat && !o.merch ? T.fixedInRange(S, o.from, o.to) : null;
   const tot = T.sum(rows.map(r => r.v)) + (fx ? fx.total : 0);
   const days = T.daysBetween(o.from, o.to) + 1, mF = days / T.DAYS_PER_MONTH;
@@ -199,15 +198,15 @@ A.fixedSheet = (from, to, back) => {
 
 /* riga di un movimento: tocca per modificarlo */
 A.txRow = t => {
-  const S = A.S, c = A.cat(t.cat), vac = T.isVacation(t, S);
+  const S = A.S, c = A.cat(t.cat);
   return h("div.li.tap", { onclick: () => A.editTx(t) }, h("i.dot", { style: { background: t.flow === "spesa" ? c.color : "var(--line)" } }),
-      h("div.grow", h("div.t", t.note || t.desc), h("div.d", T.fmt.date(t.d) + " \u00b7 " + (t.flow === "spesa" ? c.name : t.flow === "escluso" ? T.tr(T.EXCLUDE_KINDS[t.kind] || "Escluso") : T.tr("Entrata")) + (vac && t.flow === "spesa" ? T.tr(" \u00b7 vacanza") : "") + (t.pending ? T.tr(" \u00b7 in sospeso") : "") + (t.cur !== S.profile.currency ? " \u00b7 " + T.fmt.n2(Math.abs(t.amtLoc)) + " " + t.cur : ""))),
+      h("div.grow", h("div.t", t.note || t.desc), h("div.d", T.fmt.date(t.d) + " \u00b7 " + (t.flow === "spesa" ? c.name : t.flow === "escluso" ? T.tr(T.EXCLUDE_KINDS[t.kind] || "Escluso") : T.tr("Entrata")) + (t.pending ? T.tr(" \u00b7 in sospeso") : "") + (t.cur !== S.profile.currency ? " \u00b7 " + T.fmt.n2(Math.abs(t.amtLoc)) + " " + t.cur : ""))),
       h("div.a" + (t.amt > 0 ? ".ok" : ""), (t.amt > 0 ? "+" : "") + T.fmt.n2(t.amt)));
 };
 
-/* modifica di un movimento: categoria, tipo, vacanza, nota; opzione T.tr("vale per tutti") */
+/* modifica di un movimento: categoria, tipo, nota; opzione T.tr("vale per tutti") */
 A.editTx = t => {
-  const S = A.S, st = { flow: t.flow, cat: t.cat || "altro", kind: t.kind || "interno", vac: t.vac === true ? "si" : t.vac === false ? "no" : "auto", note: t.note || "", all: true };
+  const S = A.S, st = { flow: t.flow, cat: t.cat || "altro", kind: t.kind || "interno", note: t.note || "", all: true };
   const merchant = T.normMerchant(t.desc);
   const same = S.txs.filter(x => T.normMerchant(x.desc) === merchant).length;
   const catSel = T.selectField(T.tr("Categoria"), st.cat, S.categories.map(c => [c.id, c.name]), v => st.cat = v);
@@ -220,9 +219,6 @@ A.editTx = t => {
     h("div.lbl", T.tr("Che cos'e'")),
     T.seg([["spesa", T.tr("Spesa")], ["escluso", T.tr("Non e' una spesa")], ["entrata", T.tr("Entrata")]], st.flow, v => { st.flow = v; sync(); }),
     h("div", { style: { blockSize: "12px" } }), catSel, kindSel,
-    h("div.lbl", T.tr("Vacanza")),
-    T.seg([["auto", T.tr("Automatico")], ["si", T.tr("Si'")], ["no", "No"]], st.vac, v => st.vac = v),
-    h("div", { style: { blockSize: "12px" } }),
     T.textField(T.tr("Nota o nome da mostrare (facoltativo)"), st.note, v => st.note = v),
     same > 1 || merchant ? h("label.row", { style: { gap: "10px" } }, h("input", { type: "checkbox", checked: true, onchange: e => st.all = e.target.checked }), h("span", T.tr("Vale anche per gli altri movimenti di \u00ab") + t.desc + T.tr("\u00bb e per quelli futuri") + (same > 1 ? " (" + same + T.tr(" in tutto)") : ""))) : null);
   sync();
@@ -230,7 +226,6 @@ A.editTx = t => {
     h("button.btn", { type: "button", onclick: () => T.closeSheet() }, T.tr("Annulla")),
     h("button.btn.primary", { type: "button", onclick: () => {
       t.note = st.note.trim() || undefined;
-      t.vac = st.vac === "si" ? true : st.vac === "no" ? false : undefined;
       const flow = st.flow, cat = flow === "spesa" ? st.cat : null, kind = flow === "escluso" ? st.kind : null;
       if (st.all) { T.addUserRule(S, t.desc, flow, cat, kind); t.manual = false; T.reclassifyAll(S); }
       else { t.manual = true; t.flow = flow; t.cat = cat; t.kind = kind; }

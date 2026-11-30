@@ -136,8 +136,7 @@ A.renderAltro = main => {
     item(T.tr("Profilo e reddito"), (S.profile.currency || "CHF") + (S.profile.incomeMonthly ? " \u00b7 " + A.money(S.profile.incomeMonthly) + T.tr(" netti al mese") : ""), () => A.go("altro", "profilo")),
     item(T.tr("Costi fissi"), S.fixed.length + T.tr(" voci \u00b7 ") + A.money(T.fixedMonthly(S).cost) + T.tr(" al mese"), () => A.go("altro", "fissi")),
     item(T.tr("Categorie"), S.categories.length + T.tr(" categorie"), () => A.go("altro", "categorie")),
-    item(T.tr("Regole degli esercenti"), (S.rules || []).length + T.tr(" regole tue"), () => A.go("altro", "regole")),
-    item(T.tr("Periodi di vacanza"), S.vacations.length + T.tr(" periodi"), () => A.go("altro", "vacanze")))));
+    item(T.tr("Regole degli esercenti"), (S.rules || []).length + T.tr(" regole tue"), () => A.go("altro", "regole")))));
   main.appendChild(h("div.card", h("h2", "App"), h("div.list",
     A.installPrompt ? item(T.tr("Installa l'app"), T.tr("Aggiungi l'icona alla schermata Home"), async () => { A.installPrompt.prompt(); A.installPrompt = null; A.render(); }) : null,
     item(T.tr("Prova con dati di esempio"), T.tr("Sostituisce i dati con dati inventati"), async () => { if (A.inFamily()) { T.toast(T.tr("Prima esci dalla famiglia: i dati di esempio finirebbero anche sugli altri telefoni")); return; } if (S.txs.length && !(await T.confirm(T.tr("Caricare i dati di esempio?"), T.tr("I tuoi dati su questo telefono verranno sostituiti. Fai prima un backup se ti servono."), T.tr("Carica"), true))) return; A.S = T.makeDemoState(); await T.save(A.S, true); A.fire.key = ""; A.go("home", null, true); }),
@@ -210,7 +209,7 @@ A.renderSub = (main, sub) => {
     fill();
   } else if (sub === "categorie") {
     card.appendChild(h("h2", T.tr("Categorie")));
-    card.appendChild(h("p.sub", T.tr("Essenziale = difficile da tagliare. Vacanza = conta nel budget vacanze.")));
+    card.appendChild(h("p.sub", T.tr("Essenziale = difficile da tagliare: i punti di partenza Realistico e Ambizioso la riducono poco.")));
     const list = h("div"); card.appendChild(list);
     const fill = () => {
       T.clear(list);
@@ -218,7 +217,6 @@ A.renderSub = (main, sub) => {
         T.textField(T.tr("Nome"), c.name, v => { c.name = v; save(); }),
         h("div.lbl", T.tr("Colore")), h("div.chips", T.PALETTE.map(col => h("button.chip", { type: "button", "aria-label": T.tr("Colore ") + col, style: { background: col, minInlineSize: "36px", borderColor: col === c.color ? "var(--ink)" : "transparent" }, onclick: () => { c.color = col; save(); fill(); } }))),
         h("label.row", { style: { marginBlock: "10px" } }, h("input", { type: "checkbox", checked: !!c.essential, onchange: e => { c.essential = e.target.checked; save(); } }), T.tr("Essenziale")),
-        h("label.row", { style: { marginBlockEnd: "10px" } }, h("input", { type: "checkbox", checked: !!c.vacation, onchange: e => { c.vacation = e.target.checked; save(); } }), T.tr("Spese di vacanza")),
         c.id !== "altro" ? h("button.btn.danger", { type: "button", onclick: async () => { if (!(await T.confirm(T.tr("Eliminare \u00ab") + c.name + T.tr("\u00bb?"), T.tr("I movimenti passano in \u00abAltro\u00bb."), T.tr("Elimina"), true))) return; S.txs.forEach(t => { if (t.cat === c.id) t.cat = "altro"; }); S.rules = S.rules.filter(r => r.cat !== c.id); S.categories.splice(i, 1); save(); fill(); } }, T.tr("Elimina")) : null))));
       list.appendChild(h("button.btn", { type: "button", style: { marginBlockStart: "12px" }, onclick: () => { S.categories.push({ id: "c" + T.uid(), name: T.tr("Nuova categoria"), color: T.PALETTE[S.categories.length % T.PALETTE.length], essential: false, budget: 0 }); save(); fill(); } }, T.tr("Aggiungi categoria")));
     };
@@ -228,19 +226,6 @@ A.renderSub = (main, sub) => {
     card.appendChild(h("p.sub", T.tr("Nascono quando correggi un movimento con \u00abvale anche per gli altri\u00bb. Le regole generiche dell'app restano sotto.")));
     const list = h("div.list"); card.appendChild(list);
     const fill = () => { T.clear(list); if (!S.rules.length) list.appendChild(h("div.empty", T.tr("Nessuna regola tua"))); S.rules.forEach((r, i) => list.appendChild(h("div.li", h("div.grow", h("div.t", r.m), h("div.d", r.flow === "spesa" ? A.cat(r.cat).name : r.flow === "escluso" ? T.tr("Escluso: ") + T.tr(T.EXCLUDE_KINDS[r.kind] || "") : T.tr("Entrata"))), h("button.btn.ghost", { type: "button", onclick: () => { S.rules.splice(i, 1); T.reclassifyAll(S); save(); fill(); } }, T.tr("Elimina"))))); };
-    fill();
-  } else if (sub === "vacanze") {
-    card.appendChild(h("h2", T.tr("Periodi di vacanza")));
-    card.appendChild(h("p.sub", T.tr("Le spese in questi giorni vanno nel budget vacanze, non in quello settimanale.")));
-    const list = h("div"); card.appendChild(list);
-    const fill = () => {
-      T.clear(list);
-      S.vacations.forEach((v, i) => list.appendChild(h("div", { style: { borderBlockEnd: "1px solid var(--line)", paddingBlock: "8px" } },
-        T.textField(T.tr("Nome"), v.label || "", x => { v.label = x; save(); }),
-        h("div.grid2", T.textField(T.tr("Dal"), v.from, x => { v.from = x; save(); }, { type: "date" }), T.textField(T.tr("Al"), v.to, x => { v.to = x; save(); }, { type: "date" })),
-        h("button.btn.danger", { type: "button", onclick: () => { S.vacations.splice(i, 1); save(); fill(); } }, T.tr("Elimina")))));
-      list.appendChild(h("button.btn", { type: "button", style: { marginBlockStart: "12px" }, onclick: () => { S.vacations.push({ from: T.today(), to: T.addDays(T.today(), 7), label: T.tr("Vacanza") }); save(); fill(); } }, T.tr("Aggiungi periodo")));
-    };
     fill();
   } else if (sub === "storico") {
     card.appendChild(h("h2", T.tr("Storico import")));
@@ -293,6 +278,23 @@ A.setLanguage = v => {
 };
 A.langChips = () => h("div.chips", { style: { justifyContent: "center", marginBlockEnd: "6px" } }, T.LANGS.map(([c, n]) => h("button.chip" + ((A.S.profile.lang || "it") === c ? ".on" : ""), { type: "button", lang: c, onclick: () => A.setLanguage(c) }, n)));
 
+/* ---------- logo: lo stesso disegno dell'icona del telefono (A "Fiamma che sale", dalla 1.10.1; sorgenti in strumenti/icona) ---------- */
+const LOGO_FLAME = "M54 0C58 20 78 34 88 52C98 70 100 88 94 102C86 120 70 128 50 128C26 128 6 112 6 86C6 66 16 52 28 42C28 56 34 66 44 70C40 46 42 22 54 0Z";
+A.logo = () => {
+  const svg = T.s("svg", { viewBox: "0 0 512 512", class: "logo", "aria-hidden": "true" }), defs = T.s("defs", {}, svg);
+  const grad = (tag, id, at, stops) => { const g = T.s(tag, Object.assign({ id }, at), defs); stops.forEach(([o, c, op]) => T.s("stop", { offset: o, "stop-color": c, "stop-opacity": op }, g)); };
+  grad("linearGradient", "logoBg", { x1: 0, y1: 0, x2: 1, y2: 1 }, [[0, "#3B7457"], [1, "#1B3A2B"]]);
+  grad("linearGradient", "logoFl", { x1: 0, y1: 1, x2: 0, y2: 0 }, [[0, "#F7B733"], [0.55, "#F08A3C"], [1, "#E2553A"]]);
+  grad("radialGradient", "logoGl", { cx: 0.5, cy: 0.62, r: 0.42 }, [[0, "#F7B733", 0.18], [1, "#F7B733", 0]]);
+  T.s("rect", { width: 512, height: 512, rx: 117, fill: "url(#logoBg)" }, svg);
+  T.s("circle", { cx: 256, cy: 300, r: 200, fill: "url(#logoGl)" }, svg);
+  T.s("path", { d: LOGO_FLAME, fill: "url(#logoFl)", transform: "translate(130 74) scale(2.52)" }, svg);
+  const line = { fill: "none", stroke: "#FFF6E6", "stroke-width": 30, "stroke-linecap": "round", "stroke-linejoin": "round" };
+  T.s("path", Object.assign({ d: "M190 356L238 308L270 338L326 280" }, line), svg);
+  T.s("path", Object.assign({ d: "M292 274L334 270L330 312" }, line), svg);
+  return svg;
+};
+
 /* ---------- configurazione guidata ---------- */
 A.wiz = { step: 0 };
 A.renderOnboarding = main => {
@@ -303,11 +305,7 @@ A.renderOnboarding = main => {
   const card = h("div.card"); main.appendChild(card);
   const nav = (canSkip, nextLabel) => h("div.row", { style: { marginBlockStart: "16px" } }, h("button.btn", { type: "button", onclick: prev }, T.tr("Indietro")), h("div.grow"), canSkip ? h("button.btn.ghost", { type: "button", onclick: next }, T.tr("Salta")) : null, h("button.btn.primary", { type: "button", onclick: next }, nextLabel || T.tr("Avanti")));
   if (w.step === 0) {
-    const logo = T.s("svg", { viewBox: "0 0 96 96", class: "logo", "aria-hidden": "true" });
-    T.s("rect", { x: 0, y: 0, width: 96, height: 96, rx: 22, fill: "#2F5D46" }, logo);
-    T.s("path", { d: "M14 74 L36 52 L50 62 L72 38", fill: "none", stroke: "#F3EEE4", "stroke-width": 8, "stroke-linecap": "round", "stroke-linejoin": "round" }, logo);
-    T.s("path", { d: "M76.0 10.0 L76.0 10.0 L76.0 10.2 L76.1 10.4 L76.1 10.7 L76.3 11.1 L76.4 11.6 L76.6 12.2 L76.8 12.9 L77.1 13.6 L77.4 14.4 L77.8 15.3 L78.1 16.2 L78.5 17.2 L78.9 18.2 L79.4 19.3 L79.8 20.4 L80.2 21.5 L80.6 22.7 L81.0 23.8 L81.3 25.0 L81.7 25.9 L81.9 26.8 L82.1 27.6 L82.3 28.5 L82.4 29.3 L82.4 30.1 L82.4 30.9 L82.3 31.6 L82.1 32.3 L81.8 33.0 L81.5 33.6 L81.0 34.1 L80.6 34.6 L80.0 35.0 L79.5 35.4 L78.8 35.7 L78.1 35.9 L77.4 36.1 L76.7 36.2 L76.0 36.2 L75.3 36.2 L74.6 36.1 L73.9 35.9 L73.2 35.7 L72.5 35.4 L72.0 35.0 L71.4 34.6 L71.0 34.1 L70.5 33.6 L70.2 33.0 L69.9 32.3 L69.7 31.6 L69.6 30.9 L69.6 30.1 L69.6 29.3 L69.7 28.5 L69.9 27.6 L70.1 26.8 L70.3 25.9 L70.7 25.0 L71.0 23.8 L71.4 22.7 L71.8 21.5 L72.2 20.4 L72.6 19.3 L73.1 18.2 L73.5 17.2 L73.9 16.2 L74.2 15.3 L74.6 14.4 L74.9 13.6 L75.2 12.9 L75.4 12.2 L75.6 11.6 L75.7 11.1 L75.9 10.7 L75.9 10.4 L76.0 10.2 L76.0 10.0Z", fill: "#E07B54" }, logo);
-    T.s("path", { d: "M76.0 21.0 L76.0 21.0 L76.0 21.1 L76.0 21.2 L76.1 21.4 L76.1 21.6 L76.2 21.9 L76.3 22.2 L76.4 22.5 L76.6 22.9 L76.8 23.3 L76.9 23.8 L77.1 24.3 L77.3 24.8 L77.6 25.4 L77.8 25.9 L78.0 26.5 L78.2 27.1 L78.5 27.7 L78.7 28.4 L78.8 29.0 L79.0 29.5 L79.2 29.9 L79.3 30.4 L79.4 30.9 L79.4 31.3 L79.4 31.7 L79.4 32.1 L79.3 32.5 L79.2 32.9 L79.1 33.2 L78.9 33.6 L78.7 33.9 L78.4 34.1 L78.2 34.3 L77.8 34.5 L77.5 34.7 L77.1 34.8 L76.8 34.9 L76.4 35.0 L76.0 35.0 L75.6 35.0 L75.2 34.9 L74.9 34.8 L74.5 34.7 L74.2 34.5 L73.8 34.3 L73.6 34.1 L73.3 33.9 L73.1 33.6 L72.9 33.2 L72.8 32.9 L72.7 32.5 L72.6 32.1 L72.6 31.7 L72.6 31.3 L72.6 30.9 L72.7 30.4 L72.8 29.9 L73.0 29.5 L73.2 29.0 L73.3 28.4 L73.5 27.7 L73.8 27.1 L74.0 26.5 L74.2 25.9 L74.4 25.4 L74.7 24.8 L74.9 24.3 L75.1 23.8 L75.2 23.3 L75.4 22.9 L75.6 22.5 L75.7 22.2 L75.8 21.9 L75.9 21.6 L75.9 21.4 L76.0 21.2 L76.0 21.1 L76.0 21.0Z", fill: "#F2C36B" }, logo);
+    const logo = A.logo();
     card.appendChild(A.langChips());
     card.appendChild(h("div.hero", logo, h("h2", T.tr("Benvenuto in ") + T.APP.name), h("p", T.tr("Budget settimanale, spese per categoria e quando potrai raggiungere l'indipendenza finanziaria.")), h("p.small", T.tr("Niente account e niente server: i dati restano su questo telefono."))));
     card.appendChild(h("div.list",

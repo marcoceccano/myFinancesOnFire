@@ -1,7 +1,7 @@
 /* myFinances on FIRE · utilita' comuni (nessuna dipendenza esterna) */
 "use strict";
 const T = (typeof globalThis !== "undefined" ? globalThis : window).T = {};
-T.APP = { name: "myFinances on FIRE", id: "myfinances-on-fire", version: "1.9.2", schema: 1 };
+T.APP = { name: "myFinances on FIRE", id: "myfinances-on-fire", version: "1.10.1", schema: 1 };
 
 /* ---------- numeri e date ---------- */
 T.round2 = v => Math.round(v * 100) / 100;
@@ -133,6 +133,7 @@ T.fmt = {
   k: v => Math.abs(v) >= 1e6 ? T.fmt.n1(v / 1e6) + T.tr(" Mio") : Math.abs(v) >= 1e4 ? T.fmt.n0(v / 1e3) + "k" : T.fmt.n0(v),
   pct: v => T.fmt.n0(v * 100) + "%",
   pct1: v => T.fmt.n1(v * 100) + "%",
+  pct2: v => T.fmt.n2(v * 100) + "%",
   date: s => { if (!s) return ""; const [y, m, d] = s.split("-"); const sep = T.LANG === "en" ? "/" : "."; return d + sep + m + sep + y; },
   dateShort: s => { if (!s) return ""; const [, m, d] = s.split("-"); return d + (T.LANG === "en" ? "/" : ".") + m; },
   month: k => { const [y, m] = k.split("-"); return T.monthNames()[+m - 1] + " " + y; },

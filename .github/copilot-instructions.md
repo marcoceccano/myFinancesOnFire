@@ -16,7 +16,7 @@ Cosa legge:
 - movimenti Revolut in automatico (open banking, solo lettura) tramite Enable Banking e un Cloudflare Worker personale, il "ponte";
 - il report Flex di Interactive Brokers, tramite lo stesso ponte.
 
-Versione attuale: **1.8.0**. Il prossimo obiettivo è trasformarla in **app nativa**: vedi [conoscenza/06-app-nativa.md](../conoscenza/06-app-nativa.md).
+Versione attuale: **1.10.1**. Il prossimo obiettivo è trasformarla in **app nativa**: vedi [conoscenza/06-app-nativa.md](../conoscenza/06-app-nativa.md).
 
 ## Prima di lavorare
 

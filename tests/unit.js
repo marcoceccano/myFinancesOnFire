@@ -1,7 +1,7 @@
 /* Test dei moduli di calcolo, senza interfaccia. Uso: node tests/unit.js */
 "use strict";
 const fs = require("fs"), path = require("path"), D = path.join(__dirname, "..", "src", "js");
-for (const f of ["00-util", "03-dict", "03-i18n", "08-market", "01-store", "02-files", "04-importers", "05-categorize", "06-stats", "07-fire", "12-bank", "13-family", "15-ibkr", "09-demo"]) require(path.join(D, f + ".js"));
+for (const f of ["00-util", "03-dict", "03-i18n", "08-market", "01-store", "02-files", "04-importers", "05-categorize", "06-stats", "07-fire", "12-bank", "13-family", "15-ibkr", "16-lookthrough", "09-demo"]) require(path.join(D, f + ".js"));
 let fails = 0; const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log((ok ? "OK   " : "FAIL ") + m + (ok ? "" : " -> " + JSON.stringify(a) + " invece di " + JSON.stringify(b))); if (!ok) fails++; };
 const fx = p => fs.readFileSync(path.join(__dirname, "fixtures", p), "utf8");
 eq(["1 gen 2026", "31.12.2025", "2026-03-04 10:22:11", "Jan 5, 2026", "15 ott 2026"].map(s => T.parseDate(s)), ["2026-01-01", "2025-12-31", "2026-03-04", "2026-01-05", "2026-10-15"], "date in vari formati");
@@ -149,11 +149,74 @@ process.exitCode = fails ? 1 : 0;
   const p = T.monthProjection(st, "2026-11", 2);
   eq([p.days, p.left, p.spent, p.recentDays, Math.round(p.rate), Math.round(p.proj)], [30, 28, 1200, 7, Math.round((1200 + 250) / 7), Math.round(1200 + 1450 / 7 * 28)], "proiezione: spese forti dei primi giorni pesano solo nella settimana");
   const lin = 1200 / 2 * 30; eq(p.proj < lin / 2, true, "proiezione: molto sotto la proiezione lineare (" + Math.round(p.proj) + " invece di " + lin + ")");
+  /* 1.10: le spese sono spese, anche nei periodi di vacanza salvati con le versioni precedenti */
   st.vacations = [{ from: "2026-10-28", to: "2026-10-31", label: "via" }];
+  st.txs.filter(t => t.d >= "2026-10-28" && t.d <= "2026-10-31").forEach(t => { t.amt = -200; t.amtLoc = -200; });
   const q = T.monthProjection(st, "2026-11", 2);
-  eq([q.recentDays, Math.round(q.rate)], [7, Math.round((1200 + 5 * 50) / 7)], "proiezione: i giorni di vacanza non contano nel ritmo");
+  eq([q.recentDays, Math.round(q.rate)], [7, Math.round((1200 + 4 * 200 + 50) / 7)], "proiezione: anche i giorni di vacanza contano nel ritmo");
   const e = T.monthProjection(st, "2026-11", 30);
   eq([e.left, e.proj], [0, e.spent], "proiezione: a fine mese e' quanto speso");
+  eq(st.txs.filter(t => t.d.startsWith("2026-10")).length, T.aggregate(st, { months: new Set(["2026-10"]) }).n, "1.10: nessuna spesa tolta perche' in vacanza");
 
+}
+/* 1.10: mese intero giorno per giorno, budget contro speso, mesi con dati */
+{ const st = T.newState();
+  const add = (d, v, cat) => st.txs.push({ id: "m" + st.txs.length, d, desc: "x", amt: -v, amtLoc: -v, cur: "CHF", flow: "spesa", cat });
+  for (let i = 1; i <= 30; i++) add("2026-09-" + String(i).padStart(2, "0"), 20, "alimentari");
+  for (let i = 1; i <= 31; i++) add("2026-10-" + String(i).padStart(2, "0"), 30, "alimentari");
+  add("2026-10-05", 400, "shopping"); add("2026-10-20", 100, "ristoranti");
+  st.categories.find(c => c.id === "alimentari").budget = 800; st.categories.find(c => c.id === "shopping").budget = 300; st.categories.find(c => c.id === "ristoranti").budget = 150;
+  const md = T.monthDays(st, "2026-10");
+  eq([md.length, md[4].total, md[4].cats.shopping, md[30].d, T.monthDays(st, "2026-02").length, T.addMonths("2026-12", 1), T.addMonths("2026-01", -1)], [31, 430, 400, "2026-10-31", 28, "2027-01", "2025-12"], "1.10: tutti i giorni del mese");
+  const r = T.monthVsBudget(st, "2026-10"), g = id => r.rows.find(x => x.id === id);
+  eq([r.partial, r.days, Math.round(r.spent), r.budget, g("alimentari").spent, g("alimentari").over, g("shopping").over, Math.round(g("shopping").diff), g("ristoranti").over, r.overN, r.over, r.rows[0].id],
+    [false, 31, 1430, 1250, 930, true, true, 100, false, 2, true, "alimentari"], "1.10: budget contro speso, voce per voce");
+  const s9 = T.monthVsBudget(st, "2026-09");
+  eq([s9.over, Math.round(s9.diff), s9.overN], [false, -650, 0], "1.10: mese nel budget");
+  /* dati che si fermano a meta' mese: il budget si confronta per i giorni coperti */
+  const st2 = T.newState(); st2.categories.find(c => c.id === "alimentari").budget = 900;
+  for (let i = 1; i <= 10; i++) st2.txs.push({ id: "q" + i, d: "2026-08-" + String(i).padStart(2, "0"), desc: "x", amt: -20, amtLoc: -20, cur: "CHF", flow: "spesa", cat: "alimentari" });
+  for (let i = 16; i <= 31; i++) st2.txs.push({ id: "r" + i, d: "2026-07-" + String(i).padStart(2, "0"), desc: "x", amt: -20, amtLoc: -20, cur: "CHF", flow: "spesa", cat: "alimentari" });
+  const p8 = T.monthVsBudget(st2, "2026-08"), p7 = T.monthVsBudget(st2, "2026-07");
+  eq([p8.partial, p8.covered, Math.round(p8.target), p8.over, p7.first, p7.covered, Math.round(p7.target), p7.over], [true, 10, Math.round(900 * 10 / 31), false, 16, 16, Math.round(900 * 16 / 31), false], "1.10: mesi coperti solo in parte");
+  eq(T.budgetMonths(st2).slice(0, 3), ["2026-07", "2026-08", "2026-09"], "1.10: mesi con dati dal primo movimento");
+  const pic = T.picture(st);
+  eq([pic.now.vacation, pic.plan.vacation, Math.round(pic.plan.variable)], [undefined, undefined, 1250], "1.10: niente piu' budget vacanze nel quadro mensile");
+}
+/* 1.10: migrazione, il budget vacanze passa ai viaggi o il punto di partenza si ricalcola con tutte le spese */
+{ const old = T.newState(); old.meta = {};
+  old.categories.find(c => c.id === "viaggi").vacation = true; old.categories.find(c => c.id === "viaggi").budget = 0;
+  old.categories.find(c => c.id === "alimentari").budget = 700; old.budget = { preset: "custom", vacationYear: 8000, investMonthly: 0 };
+  T.migrate(old);
+  eq([old.categories.find(c => c.id === "viaggi").budget, old.categories.find(c => c.id === "alimentari").budget, old.budget.vacationYear, old.categories.some(c => "vacation" in c), old.meta.v110],
+    [670, 700, 0, false, true], "1.10: budget fatto a mano, il budget vacanze passa ai viaggi");
+  const o2 = T.newState(); o2.meta = {}; o2.budget = { preset: "attuale", vacationYear: 4000, investMonthly: 0 };
+  o2.categories.find(c => c.id === "viaggi").vacation = true;
+  for (let i = 1; i <= 30; i++) o2.txs.push({ id: "v" + i, d: "2026-09-" + String(i).padStart(2, "0"), desc: "x", amt: -10, amtLoc: -10, cur: "CHF", flow: "spesa", cat: i === 5 ? "viaggi" : "alimentari" });
+  o2.txs[4].amt = -300; o2.txs[4].amtLoc = -300;
+  T.migrate(o2);
+  const av = T.averages(o2);
+  eq([o2.categories.find(c => c.id === "viaggi").budget > 0, o2.categories.find(c => c.id === "viaggi").budget, Math.round(av.byCat.viaggi)], [true, Math.round(300 / (30 / T.DAYS_PER_MONTH) / 10) * 10, Math.round(300 / (30 / T.DAYS_PER_MONTH))], "1.10: punto di partenza ricalcolato, i viaggi hanno il loro budget");
+}
+/* 1.10: dentro gli ETF (con una composizione inventata): peso vero per azienda, settori, parte fuori dal dettaglio */
+{ const keep = T.LT;
+  T.LT = { asOf: "2026-11-27", alias: { GOOG: "GOOGL" },
+    sec: { IT: ["Tecnologia", "IT", "IT", "#111111"], CS: ["Comunicazione", "CS", "KD", "#222222"], FIN: ["Finanza", "Fin", "Fin", "#333333"] },
+    ind: { soft: ["Software", "Software", "Software", "IT"], semi: ["Semiconduttori", "Semis", "Halbleiter", "IT"], media: ["Media", "Media", "Medien", "CS"] },
+    co: { MSFT: ["Microsoft", "IT", "soft"], NVDA: ["NVIDIA", "IT", "semi"], GOOGL: ["Alphabet", "CS", "media"], TINY: ["Tiny", "IT", "soft"] },
+    etfs: { QQQ: { n: "Invesco QQQ", isin: "US46090E1038", d: "2026-11-27", h: [["NVDA", 10], ["MSFT", 8], ["GOOGL", 4], ["GOOG", 3], ["TINY", 0.5]], s: { IT: 60, CS: 30, FIN: 10 } },
+      QQQM: { same: "QQQ", isin: "US46138G6492" }, BNDW: { n: "Bond", bond: 1, isin: "X1", d: "2026-11-20", h: [] } } };
+  const st = T.newState();
+  st.portfolio = { base: "CHF", nav: 0, cash: 1000, positions: [
+    { sym: "MSFT", desc: "MICROSOFT", type: "STK", value: 30000 }, { sym: "QQQM", desc: "INVESCO NASDAQ 100", type: "ETF", isin: "US46138G6492", value: 50000 },
+    { sym: "BNDW", type: "ETF", value: 5000 }, { sym: "VWRA", type: "ETF", value: 9000 }, { sym: "ABCD", desc: "SMALL CO", type: "STK", value: 400 }, { sym: "BTC", type: "CRYPTO", value: 600 }] };
+  const L = T.pfLook(st), co = k => L.all.find(c => c.k === k), tot = 96000;
+  eq([L.tot, co("MSFT").v, co("MSFT").direct, co("MSFT").via.QQQM, co("GOOGL").v, L.all.some(c => c.k === "GOOG")], [tot, 34000, 30000, 4000, 3500, false], "1.10: Microsoft come titolo e dentro QQQM, GOOG e GOOGL uniti");
+  eq([L.big.map(c => c.k), L.small.map(c => c.k).sort(), Math.round(L.rest), Math.round(L.other), L.bond, L.unknownV, L.othersV, L.cash], [["MSFT", "NVDA", "GOOGL"], ["ABCD", "TINY"], 37250, 37250 + 250 + 400, 5000, 9000, 600, 1000], "1.10: sotto l'1% in Altre azioni, obbligazioni, ETF senza composizione");
+  const sec = k => L.sectors.find(s => s.k === k);
+  /* parte fuori dal dettaglio (74.5%): IT 60-18.5=41.5, CS 30-7=23, FIN 10 su 74.5 */
+  eq([Math.round(sec("IT").v), Math.round(sec("CS").v), Math.round(sec("FIN").v), Math.round(sec("?").v), L.sectors[L.sectors.length - 1].k], [Math.round(34000 + 5000 + 250 + 37250 * 41.5 / 74.5), Math.round(3500 + 37250 * 23 / 74.5), Math.round(37250 * 10 / 74.5), 400, "?"], "1.10: settori, compresa la parte fuori dal dettaglio");
+  eq([L.industries[0].k, Math.round(L.industries[0].v), L.asOf, T.ltEtf({ sym: "XYZ", isin: "US46090E1038" }).base], ["soft", 30000 + 4000 + 250, "2026-11-20", "QQQ"], "1.10: industrie, data piu' vecchia, ETF riconosciuto dall'ISIN");
+  T.LT = keep;
 }
 process.exitCode = fails ? 1 : 0;

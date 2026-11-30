@@ -2,7 +2,7 @@
 "use strict";
 (function () {
 const h = T.h;
-const A = T.A = { S: null, view: "home", sub: null, ui: { months: null, vac: false, cat: null, q: "", page: 0, flow: "spesa", week: null }, fire: { key: "", res: null, busy: false } };
+const A = T.A = { S: null, view: "home", sub: null, ui: { months: null, cat: null, q: "", page: 0, flow: "spesa", week: null, dayMonth: null }, fire: { key: "", res: null, busy: false } };
 
 A.save = () => T.save(A.S);
 A.changed = () => { A.fire.key = ""; A.save(); A.render(); };
@@ -78,9 +78,9 @@ A.fireView = age => {
   return Object.assign({}, b, at, { auto, year: new Date().getFullYear() + ra - b.age });
 };
 
-/* ---------- settimana giorno per giorno (Home, Spese) ---------- */
-A.dayData = ws => {
-  const days = T.weekDays(A.S, ws), tot = {};
+/* ---------- giorno per giorno: la settimana o il mese intero (Home) ---------- */
+A.dayData = days => {
+  const tot = {};
   for (const d of days) for (const k in d.cats) tot[k] = (tot[k] || 0) + d.cats[k];
   const top = Object.entries(tot).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
   let other = false;
@@ -89,19 +89,21 @@ A.dayData = ws => {
     const o = T.sum(Object.entries(d.cats).filter(([k]) => !top.includes(k)).map(x => x[1]));
     if (o > 0) other = true;
     d.parts.push({ v: o, c: T.OTHER_COLOR, n: T.tr("Altre") });
-    d.parts.push({ v: d.vac, c: "vac", n: T.tr("vacanza") });
     d.label = T.fmt.dayLong(d.d); d.short = T.fmt.wdShort(d.d);
   }
-  return { days, top, other, vac: T.sum(days.map(d => d.vac)), spent: T.sum(days.map(d => d.total)) };
+  return { days, top, other, spent: T.sum(days.map(d => d.total)) };
 };
-A.dayChartBlock = (host, ws, onDay) => {
-  const dd = A.dayData(ws), cap = T.picture(A.S).weeklyCap / 7;
+A.dayChartBlock = (host, days, onDay) => {
+  const dd = A.dayData(days), cap = T.picture(A.S).weeklyCap / 7;
   host.appendChild(T.dayChart(host, dd.days, { cap, onClick: onDay }));
   host.appendChild(h("div.legend", dd.top.map(id => h("span", h("i.dot", { style: { background: A.cat(id).color } }), A.cat(id).name)), dd.other ? h("span", h("i.dot", { style: { background: T.OTHER_COLOR } }), T.tr("Altre")) : null,
-    dd.vac > 0 ? h("span", h("i.dot.vacdot"), T.tr("Vacanza, budget a parte")) : null,
     h("span", h("i.dash"), T.tr("Tetto: {v} al giorno", { v: A.money(cap) }))));
   return dd;
 };
+/* vista scelta per il giorno per giorno (settimana o mese): resta salvata su questo telefono */
+const VIEW_KEY = "myfinances-on-fire:dayView";
+A.dayView = () => { if (!A.ui.dayView) { let v = null; try { v = localStorage.getItem(VIEW_KEY); } catch (e) { } A.ui.dayView = v === "mese" ? "mese" : "sett"; } return A.ui.dayView; };
+A.setDayView = v => { A.ui.dayView = v; try { localStorage.setItem(VIEW_KEY, v); } catch (e) { } };
 /* pannello di un giorno: totale contro il tetto, categorie, movimenti */
 A.daySheet = (day, back) => {
   const S = A.S, cap = T.picture(S).weeklyCap / 7, diff = day.total - cap;
@@ -120,7 +122,6 @@ A.daySheet = (day, back) => {
     }
     body.appendChild(list);
   }
-  if (day.vac > 0) body.appendChild(h("div.note", { style: { marginBlockStart: "10px" } }, T.tr("In vacanza: ") + A.money(day.vac) + T.tr(" nel budget vacanze")));
   body.appendChild(h("h4", T.tr("Movimenti")));
   const lst = h("div.list");
   for (const r of day.rows.slice().sort((a, b) => b.v - a.v)) lst.appendChild(A.txRow(r.t));
@@ -150,14 +151,40 @@ A.renderHome = main => {
     const lines = [h("div.big", A.money(w.spent)), h("div.muted", T.tr("spesi su ") + A.money(cap))];
     if (left >= 0) lines.push(h("div.mid.ok", T.tr("Restano ") + A.money(left)), isCurrent && daysLeft > 0 ? h("div.small.muted", T.tr("per ") + daysLeft + (daysLeft === 1 ? T.tr(" giorno") : T.tr(" giorni")) + ": " + A.money(left / daysLeft) + T.tr(" al giorno")) : null);
     else lines.push(h("div.mid.bad", T.tr("Sforato di ") + A.money(-left)), h("div.small.muted", T.tr("la prossima settimana parte da ") + A.money(Math.max(0, cap + left))));
-    if (w.vac > 0) lines.push(h("div.small", { style: { color: "var(--accent)", fontWeight: 600 } }, T.tr("In vacanza: ") + A.money(w.vac) + T.tr(" nel budget vacanze")));
     const card = h("div.card", h("h2", T.tr("Budget settimanale")), nav, h("div.ring-wrap", { style: { marginBlockStart: "8px" } }, T.ring(cap ? w.spent / cap : 0, cap ? T.fmt.pct(w.spent / cap) : "-", T.tr("del tetto"), col), h("div", lines)));
     if (cov.to < T.addDays(T.today(), -6) && !T.bankConnected(S)) card.appendChild(h("div.note.warn", { style: { marginBlockStart: "10px" } }, T.tr("Ultimo movimento importato il ") + T.fmt.date(cov.to) + T.tr(". Importa l'estratto per aggiornare la settimana."), " ", h("button.btn.ghost", { type: "button", onclick: () => A.importFlow() }, T.tr("Importa"))));
     main.appendChild(card);
-    /* giorno per giorno, stessa settimana del riquadro sopra */
-    const c2 = h("div.card#dayCard", h("h2", isCurrent ? T.tr("Questa settimana, giorno per giorno") : T.tr("Giorno per giorno")), h("p.sub", T.tr("Tocca un giorno per vedere dove hai speso. La linea tratteggiata e' il tetto giornaliero.")));
+    /* giorno per giorno: la stessa settimana del riquadro sopra, oppure tutti i giorni del mese */
+    const dv = A.dayView();
+    const vseg = T.seg([["sett", T.tr("Settimana")], ["mese", T.tr("Mese")]], dv, v => { A.setDayView(v); A.render(); });
+    vseg.classList.add("mini"); vseg.id = "dayView"; vseg.setAttribute("aria-label", T.tr("Vista giorno per giorno"));
+    const c2 = h("div.card#dayCard");
     main.appendChild(c2);
-    A.dayChartBlock(c2, ws, d => A.daySheet(d));
+    if (dv === "mese") {
+      const curM = T.today().slice(0, 7), firstM = cov.from.slice(0, 7);
+      const hasCur = S.txs.some(t => t.flow === "spesa" && t.d.slice(0, 7) === curM);
+      const dm = A.ui.dayMonth && A.ui.dayMonth <= curM && A.ui.dayMonth >= firstM ? A.ui.dayMonth : hasCur ? curM : cov.to.slice(0, 7);
+      const days = T.monthDays(S, dm), n = days.length;
+      c2.appendChild(h("div.row.between", h("h2", { style: { margin: 0 } }, T.tr("Giorno per giorno")), vseg));
+      c2.appendChild(h("div.row.between#monthNav", { style: { marginBlockStart: "6px" } },
+        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese precedente"), disabled: dm <= firstM, onclick: () => { A.ui.dayMonth = T.addMonths(dm, -1); A.render(); } }, "\u2039"),
+        h("div", { style: { textAlign: "center" } }, h("div", { style: { fontWeight: 650 } }, T.fmt.month(dm)), h("div.small.muted", T.fmt.dateShort(dm + "-01") + " - " + T.fmt.dateShort(days[n - 1].d))),
+        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese successivo"), disabled: dm >= curM, onclick: () => { A.ui.dayMonth = T.addMonths(dm, 1); A.render(); } }, "\u203a")));
+      c2.appendChild(h("p.sub", T.tr("Tocca un giorno per vedere dove hai speso. La linea tratteggiata e' il tetto giornaliero.")));
+      const dd = A.dayChartBlock(c2, days, d => A.daySheet(d));
+      const capD = T.picture(S).weeklyCap / 7, live = dd.days.filter(d => !d.future && (d.d <= cov.to || T.bankConnected(S)));
+      if (live.length) {
+        const over = live.filter(d => capD > 0 && d.total > capD).length, zero = live.filter(d => d.total <= 0).length;
+        c2.appendChild(h("div.small.muted#monthStats", { style: { marginBlockStart: "8px" } },
+          T.tr("Media {v} al giorno su {n} giorni.", { v: A.money(dd.spent / live.length), n: live.length }) + " " +
+          (capD > 0 ? T.tr("Sopra il tetto: {o} giorni.", { o: over }) + " " : "") + T.tr("Senza spese: {z} giorni.", { z: zero })));
+      }
+    } else {
+      c2.appendChild(h("div.row.between", h("h2", { style: { margin: 0 } }, T.tr("Giorno per giorno")), vseg));
+      c2.appendChild(h("div", { style: { fontWeight: 650, marginBlockStart: "6px" } }, (isCurrent ? T.tr("Questa settimana") : T.tr("Settimana")) + " \u00b7 " + T.fmt.dateShort(ws) + " - " + T.fmt.dateShort(w.end)));
+      c2.appendChild(h("p.sub", T.tr("Tocca un giorno per vedere dove hai speso. La linea tratteggiata e' il tetto giornaliero.")));
+      A.dayChartBlock(c2, T.weekDays(S, ws), d => A.daySheet(d));
+    }
     /* mese */
     const mk = cov.to.slice(0, 7), agg = T.aggregate(S, { months: new Set([mk]) });
     const monthDays = new Date(+mk.slice(0, 4), +mk.slice(5, 7), 0).getDate();

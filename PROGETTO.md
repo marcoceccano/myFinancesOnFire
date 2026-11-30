@@ -31,6 +31,7 @@ src/
     12-bank.js          collegamento automatico: chiamate al ponte, conversione dei movimenti, sincronizzazione
     13-family.js        famiglia: copia condivisa cifrata (AES-GCM), unione a tre vie, creazione, ingresso, allineamento
     15-ibkr.js          Interactive Brokers: lettura del report Flex (XML), sintesi del portafoglio, legame con il FIRE
+    16-lookthrough.js   dentro gli ETF: composizioni salvate (T.LT) e peso vero per azienda, settore e industria (T.pfLook)
     14-qr.js            codice QR (ISO/IEC 18004, modo byte, correzione M) disegnato in SVG
     09-demo.js          dati di esempio inventati
     10-dom.js           helper per l'interfaccia (h, foglio, toast, campi)
@@ -208,7 +209,7 @@ Una volta sola (`meta.v14`): la soglia di probabilita' passa da 85% a 90% se era
 
 - **Un solo file HTML con CSS e JS incorporati:** funziona anche aprendolo dal disco e semplifica la cache offline. I sorgenti restano separati in `src/`.
 - **Niente librerie:** nessun aggiornamento di sicurezza da inseguire e nessuna chiamata di rete.
-- **Settimana da lunedi'.** Il tetto settimanale e' il budget mensile delle spese variabili x 12 / 52. Le spese di vacanza hanno un budget annuo a parte.
+- **Settimana da lunedi'.** Il tetto settimanale e' il budget mensile delle spese variabili x 12 / 52. Dalla 1.10 non c'e' piu' un budget vacanze a parte: tutte le spese contano.
 - **Medie mensili** calcolate sui giorni coperti dai dati (giorni / 30,44).
 - **Un solo stato per dispositivo.** Per usare l'app in due si passa il backup; la sincronizzazione vera e' nella roadmap.
 

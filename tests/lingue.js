@@ -29,7 +29,7 @@ const ITALIAN = /\b(spese|movimenti|importa|aggiorna|settimana|giorni|risparmio|
     T.A.setLanguage(L); await wait(50);
     const seen = [];
     for (const v of ["home", "spese", "budget", "fire", "altro"]) { T.A.go(v); await wait(1300); seen.push(txt($("view"))); }
-    for (const sub of ["collega", "famiglia", "ibkr", "profilo", "fissi", "categorie", "regole", "vacanze", "storico", "backup", "info"]) { T.A.go("altro", sub); await wait(80); seen.push(txt($("view"))); }
+    for (const sub of ["collega", "famiglia", "ibkr", "profilo", "fissi", "categorie", "regole", "storico", "backup", "info"]) { T.A.go("altro", sub); await wait(80); seen.push(txt($("view"))); }
     /* fogli */
     T.A.go("spese"); await wait(600);
     const li = $("view").querySelectorAll("div.li.tap").find(x => /\d{2}[./]\d{2}[./]\d{4}/.test(txt(x))); if (li) { li.dispatch("click"); await wait(80); seen.push(txt($("sheetBody"))); T.closeSheet(); }

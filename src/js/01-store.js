@@ -17,7 +17,7 @@ T.newState = () => ({
   rules: [], txs: [], vacations: [], fixed: [],
   budget: { preset: "attuale", vacationYear: 0, investMonthly: 0 },
   fire: clone(T.FIRE_DEFAULTS),
-  csvProfiles: [], imports: [], meta: { lastBackup: null, lastSaved: null, v14: true, v19: true }, bank: T.bankDefaults(), family: null, portfolio: null
+  csvProfiles: [], imports: [], meta: { lastBackup: null, lastSaved: null, v14: true, v19: true, v110: true }, bank: T.bankDefaults(), family: null, portfolio: null
 });
 
 /* migrazioni future: ogni versione dello schema aggiunge un passo */
@@ -60,6 +60,24 @@ T.migrate = st => {
     st.meta.v192 = true;
   }
   if (T.fxReapply) T.fxReapply(st);
+  /* 1.10: le spese sono tutte uguali, non c'e' piu' un budget vacanze a parte.
+     Budget fatto a mano: il budget vacanze annuo passa alla categoria dei viaggi, cosi' il totale non cambia.
+     Budget da un punto di partenza (Attuale, Realistico, Ambizioso): si ricalcola con tutte le spese. */
+  if (!st.meta.v110) {
+    const cats = st.categories || [], B = st.budget || {};
+    const vy = +B.vacationYear || 0;
+    if (B.preset === "custom" || !["attuale", "realistico", "ambizioso"].includes(B.preset)) {
+      const trip = cats.find(c => c.vacation) || cats.find(c => c.id === "viaggi");
+      if (vy > 0 && trip) trip.budget = Math.round(((+trip.budget || 0) + vy / 12) / 10) * 10;
+    } else if (T.presetBudget && (st.txs || []).length) {
+      for (const c of cats) delete c.vacation;
+      const p = T.presetBudget(st, B.preset);
+      cats.forEach(c => c.budget = p[c.id] || 0);
+    }
+    for (const c of cats) delete c.vacation;
+    B.vacationYear = 0;
+    st.meta.v110 = true;
+  }
   st.schema = T.APP.schema;
   return st;
 };

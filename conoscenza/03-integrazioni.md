@@ -76,6 +76,16 @@ Il ponte serve a tre cose: tenere i segreti fuori dall'app pubblica, firmare le 
   I valori sono convertiti con `fxRateToBase`. Storico, dividendi e versamenti si accumulano oltre i 365 giorni del report.
 - **Da verificare con un report vero.** Nomi esatti dei tipi di CashTransaction, presenza di `subCategory="ETF"`, conti con più valute, formato delle date. Il report di prova `tests/fixtures/flex-esempio.xml` segue la documentazione pubblica ed esempi di altri progetti.
 
+## Composizione degli ETF (Esposizione reale e Distribuzione, dalla 1.10)
+
+- **Dove sono i dati.** Nel blocco `T.LT` di `src/js/16-lookthrough.js`, tra i commenti `/*LT-DATA*/` e `/*LT-END*/`. Nessuna chiamata di rete: l'app guarda dentro gli ETF con una fotografia salvata.
+- **Cosa contiene.**
+  - `etfs`: per ogni ETF nome, ISIN, data (`d`), sito della fonte, aziende principali con il peso in % (`h`) e ripartizione per settore GICS (`s`). Le quotazioni gemelle puntano all'originale con `same` (QQQM -> QQQ; VOO, SPY, IVV, CSPX, SPYL, VUSA -> SP500; VWCE, VWRL, VWRA -> FTSEAW). Gli ETF obbligazionari hanno `bond: 1`.
+  - `co`: azienda -> [nome, settore, industria]; `alias`: doppie quotazioni (GOOG -> GOOGL, 2330.TW -> TSM, ...); `sec` e `ind`: nomi in italiano, inglese e tedesco e colore dei settori.
+- **Raccolta del 30.11.2026.** QQQ (Invesco, 25.11, pesi da 0,25%), XLK (SSGA, 25.11, da 0,25%), SMH (VanEck, 23.11, tutte), ARKQ (25.11, tutte), VT (31.10, prime 30), QTUM (Defiance, 30.11, prime 30), EXUS (Xtrackers MSCI World ex USA, 30.10, prime 25), DXYZ (30.09, prime 10, senza settori), BNDW (obbligazionario), SP500 (SPY, SSGA, 27.11, da 0,25%), FTSEAW (VWCE, 31.10, prime 25).
+- **Calcolo** (`T.pfLook`). Ogni posizione: ETF con composizione -> le sue aziende pesate per il valore della posizione; la parte fuori dal dettaglio va in "Altre azioni" e, nei settori, segue la ripartizione pubblicata meno quella gia' contata. Azioni -> l'azienda stessa. ETF obbligazionari (dai dati o dal nome) -> Obbligazioni. ETF senza composizione -> un blocco a parte, elencato sotto il grafico. Sotto l'1% del portafoglio un'azienda va in "Altre azioni". Il totale e' lo stesso della ripartizione per titolo (posizioni piu' liquidita').
+- **Aggiornarla** (ogni 3-6 mesi basta, o quando compri un ETF nuovo): raccogliere le composizioni dai siti degli emittenti in un JSON con la stessa struttura di `strumenti/etf-composizioni-2026-11-30.json`, poi `python3 strumenti/etf-lt.py <file.json>` riscrive il blocco `T.LT` (classificazione GICS a 74 industrie, settori in inglese) e `node tests/tutti.js`. Un ETF nuovo senza composizione non rompe niente: finisce in "ETF senza composizione".
+
 ## Import di file
 
 - **Revolut.** L'"estratto conto consolidato" in Excel è in realtà una sola colonna di righe CSV, con caratteri a doppia codifica (corretti da `T.fixMojibake` in 00-util), sezioni separate per valuta e una colonna con l'importo già convertito nella valuta base. È supportato anche il CSV dell'app Revolut.

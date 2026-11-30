@@ -31,6 +31,8 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
   eval(js);
   await wait(200);
   check(txt($("view")).includes("Benvenuto"), "primo avvio: schermata di benvenuto");
+  { const logo = $("view").querySelectorAll("svg").find(s => s.attributes.class === "logo");
+    check(!!logo && logo.querySelectorAll("stop").length === 7 && logo.querySelectorAll("path").length === 3 && logo.querySelectorAll("rect").length === 1, "primo avvio: logo con l'icona nuova (fiamma che sale)"); }
   /* configurazione guidata */
   await tap($("view"), "Configura");
   const inc = $("view").querySelectorAll("input").find(i => i.attributes["aria-label"] && i.attributes["aria-label"].startsWith("Reddito"));
@@ -66,8 +68,20 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
     const sb = txt($("sheetBody"));
     check(!$("sheet").hidden && /Movimenti/.test(sb) && /tetto di/.test(sb), "home: pannello del giorno (" + sb.slice(0, 60) + ")");
     const row = $("sheetBody").querySelectorAll("div.li.tap")[0];
-    if (row) { row.dispatch("click"); await wait(); check(txt($("sheetBody")).includes("Modifica movimento"), "home: dal giorno si modifica un movimento"); }
+    if (row) { row.dispatch("click"); await wait(); check(txt($("sheetBody")).includes("Modifica movimento") && !/Vacanza/.test(txt($("sheetBody"))), "home: dal giorno si modifica un movimento (senza la scelta vacanza)"); }
     T.closeSheet(); }
+  /* 1.10: vista del mese intero, giorno per giorno */
+  { await tap($("dayView"), "Mese"); await wait(200);
+    const dc = $("dayCard"), hits = dc.querySelectorAll("rect.hit"), nav = txt(dc.querySelector("#monthNav"));
+    const mk = T.A.ui.dayMonth || (T.A.S.txs.some(t => t.flow === "spesa" && t.d.slice(0, 7) === T.today().slice(0, 7)) ? T.today().slice(0, 7) : T.coverage(T.A.S).to.slice(0, 7));
+    check(T.A.dayView() === "mese" && hits.length >= 1 && hits.length <= 31 && nav.includes(T.fmt.month(mk)) && /Media [\d'’.,]+ CHF al giorno su \d+ giorni/.test(txt(dc)) && dc.querySelectorAll("rect.we").length >= 8, "home: vista mese con tutti i giorni (" + hits.length + " giorni toccabili, " + nav + ")");
+    check(localStorage.getItem("myfinances-on-fire:dayView") === "mese", "home: la vista scelta resta salvata");
+    hits[0].dispatch("click"); await wait();
+    check(!$("sheet").hidden && /tetto di/.test(txt($("sheetBody"))), "home: dal mese si apre il pannello del giorno"); T.closeSheet();
+    dc.querySelector("#monthNav").querySelectorAll("button")[0].click(); await wait(200);
+    check(txt($("dayCard").querySelector("#monthNav")).includes(T.fmt.month(T.addMonths(mk, -1))) && $("dayCard").querySelectorAll("rect.hit").length >= 28, "home: mese precedente, tutti i giorni");
+    await tap($("dayView"), "Settimana"); await wait(200);
+    check(T.A.dayView() === "sett" && $("dayCard").querySelectorAll("rect.hit").length <= 7, "home: ritorno alla settimana"); }
   $("fireCard").dispatch("click"); await wait(900);
   check(T.A.view === "fire" && /Probabilita' di riuscita/.test(txt($("view"))), "home: la scheda FIRE apre il simulatore");
   { const v = txt($("view")), F = T.A.S.fire;
@@ -120,12 +134,24 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
   const sel = $("sheetBody").querySelector("select"); sel.value = "casa"; sel.dispatch("change");
   await tap($("sheetBody"), "Salva"); await wait(200);
   check(T.A.S.rules.some(r => r.m === "coop" && r.cat === "casa") && T.A.S.txs.filter(t => t.desc === "Coop").every(t => t.cat === "casa"), "spese: regola utente applicata a tutti i Coop");
-  /* budget: preset e cursore */
+  /* budget: punto di partenza e confronto budget e speso, mese per mese */
   await tab("budget"); await wait(900);
-  await tap($("view"), "Ambizioso"); await wait(300);
-  const tot1 = T.sum(T.A.S.categories.map(c => c.budget));
-  const r0 = $("view").querySelectorAll("input").find(i => i.attributes.type === "range"); r0.value = "0"; r0.dispatch("input"); r0.dispatch("change"); await wait(900);
-  check(T.A.S.budget.preset === "custom" && T.sum(T.A.S.categories.map(c => c.budget)) < tot1, "budget: preset e cursori");
+  { const totR = T.sum(T.A.S.categories.map(c => c.budget));
+    await tap($("presetCard"), "Ambizioso"); await wait(300);
+    const tot1 = T.sum(T.A.S.categories.map(c => c.budget)), v = txt($("view"));
+    check(T.A.S.budget.preset === "ambizioso" && tot1 < totR && !$("view").querySelectorAll("input").some(i => i.attributes.type === "range") && !/Su misura/.test(v) && !/\+ vacanze|Budget all'anno|Budget vacanze/.test(v), "budget: punti di partenza senza cursori, senza Su misura e senza vacanze");
+    const bm = $("budgetMonth"), nav0 = txt(bm.querySelector("#bmNav")), cur = T.today().slice(0, 7);
+    const exp = T.budgetMonths(T.A.S).filter(m => m < cur).pop();
+    check(nav0.includes(T.fmt.month(exp)) && /mese completo|dati per/.test(nav0) && bm.querySelectorAll("#bmStrip button").length >= 2 && /(Nel budget|Fuori budget)/.test(txt(bm)) && /Voci nel budget: \d+ su \d+/.test(txt(bm)), "budget: si apre sull'ultimo mese finito (" + nav0 + ")");
+    const r = T.monthVsBudget(T.A.S, exp), rows = bm.querySelectorAll("div.li.tap");
+    check(rows.length === r.rows.length && r.rows.length > 3 && Math.abs(r.spent - T.aggregate(T.A.S, { months: new Set([exp]) }).total) < 0.01, "budget: una riga per voce con budget o spese (" + rows.length + ")");
+    rows[0].dispatch("click"); await wait(80);
+    check(!$("sheet").hidden && txt($("sheetBody").querySelector("h3")).includes(T.fmt.month(exp)), "budget: tocco su una voce apre le spese del mese"); T.closeSheet();
+    bm.querySelector("#bmNav").querySelectorAll("button")[0].click(); await wait(200);
+    check(txt($("budgetMonth").querySelector("#bmNav")).includes(T.fmt.month(T.addMonths(exp, -1))), "budget: freccia, mese precedente");
+    const last = $("budgetMonth").querySelectorAll("#bmStrip button"); last[last.length - 1].click(); await wait(200);
+    check(T.A.ui.budgetMonth === T.budgetMonths(T.A.S).slice(-1)[0] && /mese in corso|mese completo|dati per/.test(txt($("budgetMonth").querySelector("#bmNav"))), "budget: casella dell'ultimo mese"); }
+  await wait(1500);
   check(/Eta' FIRE stimata/.test(txt($("view"))), "budget: effetto sul FIRE calcolato");
   /* fire: cambio parametro */
   await tab("fire"); await wait(1200);
@@ -136,7 +162,8 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
   check(T.A.S.fire.lumps.length === 1, "fire: aggiunta capitale futuro");
   /* altro: sottoschermate */
   await tab("altro");
-  for (const s of ["Profilo e reddito", "Costi fissi", "Categorie", "Regole degli esercenti", "Periodi di vacanza", "Storico import", "Backup", "Privacy e informazioni"]) {
+  check(!/Periodi di vacanza/.test(txt($("view"))), "altro: niente piu' periodi di vacanza");
+  for (const s of ["Profilo e reddito", "Costi fissi", "Categorie", "Regole degli esercenti", "Storico import", "Backup", "Privacy e informazioni"]) {
     const it = $("view").querySelectorAll("div.li.tap").find(x => txt(x).startsWith(s)); it.dispatch("click"); await wait(100);
     check(txt($("view")).length > 25, "altro: " + s); T.A.go("altro"); await wait(50);
   }

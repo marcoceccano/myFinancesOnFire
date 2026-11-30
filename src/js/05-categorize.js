@@ -18,7 +18,7 @@ T.DEFAULT_CATEGORIES = [
   { id: "burocrazia",   name: "Tasse e burocrazia",       color: "#8A8F86", essential: true  },
   { id: "contante",     name: "Contante",                 color: "#A89F8E", essential: false },
   { id: "donazioni",    name: "Donazioni",                color: "#7FA87A", essential: false },
-  { id: "viaggi",       name: "Viaggi e vacanze",         color: "#E07B54", essential: false, vacation: true },
+  { id: "viaggi",       name: "Viaggi e vacanze",         color: "#E07B54", essential: false },
   { id: "altro",        name: "Altro",                    color: "#B9B0A0", essential: false }
 ];
 T.PALETTE = ["#5E8C4A","#D99A2B","#C4623F","#2F5D46","#4F7C8A","#8DB596","#B5739D","#7A4E6D","#9C7A4D","#5C6B8A","#C9A24A","#D98C8C","#46564C","#8A8F86","#A89F8E","#7FA87A","#E07B54","#B9B0A0","#3E7A5E","#A0526B"];
@@ -84,13 +84,6 @@ T.classify = (tx, st) => {
   return { flow: "spesa", cat: has(st, "altro"), kind: null };
 };
 function has(st, id) { const cs = st.categories || T.DEFAULT_CATEGORIES; return cs.some(c => c.id === id) ? id : (cs.find(c => c.id === "altro") || cs[cs.length - 1]).id; }
-
-T.isVacation = (tx, st) => {
-  if (tx.vac === true || tx.vac === false) return tx.vac;
-  const cat = (st.categories || []).find(c => c.id === tx.cat);
-  if (cat && cat.vacation) return true;
-  return (st.vacations || []).some(v => tx.d >= v.from && tx.d <= (v.to || "9999-12-31"));
-};
 
 /* Riapplica le regole a tutti i movimenti (le scelte manuali restano) */
 T.reclassifyAll = st => {

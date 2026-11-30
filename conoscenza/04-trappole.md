@@ -60,6 +60,8 @@ Problemi reali visti durante lo sviluppo, con la soluzione adottata. Prima di to
     - Nel periodo coperto dal report (`from`) valgono solo i dati del report (`T.pfJoin`), anche nelle unioni della famiglia.
 - **Cloudflare dalla pagina web.** L'editor ("Edit code") sostituisce tutto il codice: va incollato il file intero e poi premuto **Deploy**. Le variabili restano.
 
+- **Icona nuova = file con nomi nuovi.** Chrome (dalla 144) confronta le icone del manifest per indirizzo, misure e scopo, non per contenuto: se cambi solo i pixel di un file con lo stesso nome, l'app gia' installata tiene la vecchia icona. Dalla 1.10.1 i file sono `fiamma-192.png`, `fiamma-512.png`, `fiamma-maskable-512.png`, `fiamma-apple-touch-180.png`; per un'icona futura usa nomi nuovi e aggiorna `manifest.webmanifest`, `sw.js` (ASSETS), `index.template.html` e `build.py` (favicon). Su Android l'icona installata si aggiorna entro un giorno o due: app aperta e poi chiusa, telefono in carica e sul Wi-Fi (per forzare: `about://webapks` in Chrome, Update).
+
 ## Test
 
 - **L'ambiente di test non ha né browser né rete.** Tutto passa da `tests/dom-stub.js`, con larghezza fissa a 360 px. Le verifiche visive sono state fatte disegnando gli SVG in immagini. Con VS Code puoi usare il browser vero (vedi 05-come-lavorare.md).

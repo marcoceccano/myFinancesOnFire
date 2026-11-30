@@ -95,7 +95,7 @@ A.renderFamiglia = card => {
   };
   if (!F) {
     card.appendChild(h("p.sub", T.tr("Condividi spese, categorie, budget e collegamento Revolut con un altro telefono, per esempio quello di tua moglie o di tuo marito. I dati passano dal tuo ponte gia' cifrati: senza la chiave del QR nessuno li puo' leggere, nemmeno Cloudflare.")));
-    [T.tr("Spese, categorie, regole, budget, costi fissi e vacanze: li modificate tutti e due."),
+    [T.tr("Spese, categorie, regole, budget e costi fissi: li modificate tutti e due."),
      T.tr("FIRE e reddito: li gestisci tu, gli altri li vedono."),
      T.tr("Revolut: i movimenti li scarica un telefono alla volta e arrivano anche sull'altro.")].forEach(t => card.appendChild(h("p.small", "\u2022 " + t)));
     if (!B.url || !B.token) {
@@ -186,7 +186,7 @@ A.doReset = async keep => {
   const ns = T.newState();
   if (kept && kept.url) Object.assign(ns.bank, kept);
   A.S = ns; A.fire.key = ""; A.fire.base = null; A.wiz.step = 0;
-  A.ui = { months: null, vac: false, cat: null, q: "", page: 0, flow: "spesa", week: null };
+  A.ui = { months: null, cat: null, q: "", page: 0, flow: "spesa", week: null, dayMonth: null };
   await T.save(ns, true);
   T.toast(T.tr("Fatto: l'app riparte da zero"));
   A.go("home", null, true);

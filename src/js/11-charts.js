@@ -6,19 +6,7 @@ const svgBox = (w, h, label) => { label = T.tr(label); const s = T.s("svg", { vi
 const txt = (svg, x, y, s, a) => { const t = T.s("text", Object.assign({ x, y }, a || {}), svg); t.textContent = T.tr(String(s)); return t; };
 const nice = raw => { const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-9)))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; };
 T.nice = nice;
-/* tratteggio obliquo per le spese di vacanza (budget a parte): c = "vac" */
-let pid = 0;
-const vacFill = svg => {
-  if (!svg._vac) {
-    const id = "vac" + (++pid), defs = T.s("defs", {}, svg);
-    const p = T.s("pattern", { id, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
-    T.s("rect", { x: 0, y: 0, width: 6, height: 6, fill: "var(--accent)", "fill-opacity": 0.35 }, p);
-    T.s("rect", { x: 0, y: 0, width: 3, height: 6, fill: "var(--accent)" }, p);
-    svg._vac = "url(#" + id + ")";
-  }
-  return svg._vac;
-};
-const paint = (svg, c) => c === "vac" ? vacFill(svg) : c;
+const paint = (svg, c) => c;
 
 /* anello di avanzamento */
 T.ring = (pct, main, sub, color) => {
@@ -154,32 +142,50 @@ T.gauge = (p, label, opt) => {
   return s;
 };
 
-/* settimana giorno per giorno: colonne impilate per categoria, tetto giornaliero tratteggiato */
+/* giorno per giorno: colonne impilate per categoria, tetto giornaliero tratteggiato.
+   Una settimana (7 colonne con importo e giorno della settimana) oppure un mese intero
+   (colonne sottili, fine settimana in grigio chiaro, numeri dei giorni ogni 5 e oggi) */
 T.dayChart = (host, days, opt) => {
   opt = opt || {};
-  const w = W(host), h = opt.h || 190, L = 6, R = 6, Tp = 18, B = 24, iw = w - L - R, ih = h - Tp - B;
-  const s = svgBox(w, h, opt.label || T.tr("Spese della settimana giorno per giorno"));
+  const n = days.length, month = n > 7;
+  const w = W(host), h = opt.h || (month ? 176 : 190), L = 6, R = 6, Tp = month ? 12 : 18, B = 24, iw = w - L - R, ih = h - Tp - B;
+  const s = svgBox(w, h, opt.label || (month ? T.tr("Spese del mese giorno per giorno") : T.tr("Spese della settimana giorno per giorno")));
   const tot = d => T.sum(d.parts.map(p => Math.max(0, p.v)));
   const max = Math.max(opt.cap || 0, ...days.map(tot), 1) * 1.12;
-  const Y = v => Tp + ih - v / max * ih, bw = iw / 7, cw = Math.min(42, bw * 0.62);
+  const Y = v => Tp + ih - v / max * ih, bw = iw / Math.max(1, n), cw = month ? Math.max(3, bw * 0.68) : Math.min(42, bw * 0.62);
+  /* nel mese: numeri dei giorni 1, 5, 10, 15, 20, 25 e l'ultimo; oggi sempre, togliendo quelli troppo vicini */
+  const labels = new Set();
+  if (month) {
+    [1, 5, 10, 15, 20, 25, n].forEach(k => labels.add(k)); if (n - 25 < 3) labels.delete(25);
+    const td = days.findIndex(d => d.today) + 1;
+    if (td > 0) { for (const k of [...labels]) if (k !== td && Math.abs(k - td) <= 2) labels.delete(k); labels.add(td); }
+  }
+  if (month) days.forEach((d, i) => { const wd = T.parseIso(d.d).getDay(); if (wd === 0 || wd === 6) T.s("rect", { x: L + i * bw, y: Tp, width: bw, height: ih, fill: "var(--soft)", opacity: 0.7, class: "we" }, s); });
   T.s("line", { x1: L, x2: w - R, y1: Tp + ih, y2: Tp + ih, stroke: "var(--line)" }, s);
   days.forEach((d, i) => {
     const x = L + i * bw + (bw - cw) / 2;
     if (opt.sel === i) T.s("rect", { x: x - 4, y: Tp - 14, width: cw + 8, height: ih + 16, rx: 8, fill: "var(--soft)" }, s);
-    if (d.future) T.s("rect", { x, y: Y(opt.cap || max * 0.5), width: cw, height: Tp + ih - Y(opt.cap || max * 0.5), rx: 6, fill: "none", stroke: "var(--line)", "stroke-dasharray": "3 3" }, s);
-    else {
-      let y = Tp + ih; const n = d.parts.filter(p => p.v > 0).length; let j = 0;
+    if (d.future) {
+      if (month) T.s("circle", { cx: x + cw / 2, cy: Tp + ih - 3, r: Math.min(2, cw / 2), fill: "var(--line)" }, s);
+      else T.s("rect", { x, y: Y(opt.cap || max * 0.5), width: cw, height: Tp + ih - Y(opt.cap || max * 0.5), rx: 6, fill: "none", stroke: "var(--line)", "stroke-dasharray": "3 3" }, s);
+    } else {
+      let y = Tp + ih; const np = d.parts.filter(p => p.v > 0).length; let j = 0;
+      const rr = month ? Math.min(3, cw / 2) : 5;
       for (const p of d.parts) {
         if (p.v <= 0) continue; j++;
         const hh = Math.max(1.5, p.v / max * ih); y -= hh;
-        const r = T.s("rect", { x, y, width: cw, height: hh, fill: paint(s, p.c), rx: j === n ? 5 : 0 }, s);
+        const r = T.s("rect", { x, y, width: cw, height: hh, fill: paint(s, p.c), rx: j === np ? rr : 0 }, s);
         T.s("title", {}, r).textContent = d.label + " · " + p.n + ": " + T.fmt.money(p.v);
-        if (j === n && hh > 6) T.s("rect", { x, y: y + hh - Math.min(hh, 6), width: cw, height: Math.min(hh, 6), fill: paint(s, p.c) }, s);
+        if (j === np && hh > rr + 1) T.s("rect", { x, y: y + hh - Math.min(hh, rr + 1), width: cw, height: Math.min(hh, rr + 1), fill: paint(s, p.c) }, s);
       }
-      if (tot(d) > 0) txt(s, x + cw / 2, y - 5, T.fmt.n0(tot(d)), { "text-anchor": "middle", style: "font-size:11px;font-weight:700;fill:var(--ink)" });
-      else txt(s, x + cw / 2, Tp + ih - 5, "0", { "text-anchor": "middle", style: "font-size:11px;fill:var(--muted)" });
+      if (!month) {
+        if (tot(d) > 0) txt(s, x + cw / 2, y - 5, T.fmt.n0(tot(d)), { "text-anchor": "middle", style: "font-size:11px;font-weight:700;fill:var(--ink)" });
+        else txt(s, x + cw / 2, Tp + ih - 5, "0", { "text-anchor": "middle", style: "font-size:11px;fill:var(--muted)" });
+      }
     }
-    txt(s, x + cw / 2, h - 7, d.short, { "text-anchor": "middle", style: d.today ? "font-size:12px;font-weight:700;fill:var(--brand)" : "font-size:12px" });
+    if (!month) txt(s, x + cw / 2, h - 7, d.short, { "text-anchor": "middle", style: d.today ? "font-size:12px;font-weight:700;fill:var(--brand)" : "font-size:12px" });
+    else if (labels.has(i + 1)) txt(s, x + cw / 2, h - 7, String(i + 1), { "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle", style: d.today ? "font-size:12px;font-weight:700;fill:var(--brand)" : "font-size:11.5px" });
+    if (d.today && month) T.s("rect", { x: x - 1, y: Tp + ih + 2, width: cw + 2, height: 2.5, rx: 1.2, fill: "var(--brand)" }, s);
     if (opt.onClick && !d.future) { const hit = T.s("rect", { x: L + i * bw, y: 0, width: bw, height: h, fill: "transparent", style: "cursor:pointer", class: "hit", "data-day": i }, s); hit.addEventListener("click", () => opt.onClick(d, i)); }
   });
   /* il valore del tetto e' nella legenda sotto il grafico, cosi' non copre le colonne */

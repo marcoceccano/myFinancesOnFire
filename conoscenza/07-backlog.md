@@ -25,6 +25,7 @@
 - dopo il FIRE in Italia: spese in EUR, fiscalità diversa.
 
 **App:**
+- **composizioni degli ETF** da aggiornare ogni tanto (vedi 03-integrazioni); EXUS e FTSEAW hanno solo le prime 25 aziende;
 - notifiche: budget settimanale superato, token o consenso in scadenza (con l'app nativa);
 - blocco con impronta (con l'app nativa);
 - "Condividi" un estratto dall'app della banca verso myFinances (Web Share Target o nativo);

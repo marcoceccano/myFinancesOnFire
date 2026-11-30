@@ -96,6 +96,24 @@ const wait = ms => new Promise(r => setTimeout(r, ms || 60));
   ok(/USD/.test(txt($("pfAlloc"))) && /CHF/.test(txt($("pfAlloc"))), "ripartizione per valuta");
   $("pfAlloc").querySelectorAll("div.li.tap")[0].dispatch("click"); await wait(50);
   ok(!$("sheet").hidden && /posizioni|VWRA/.test(txt($("sheetBody"))), "tocco su un gruppo: dettaglio delle posizioni"); T.closeSheet();
+  /* 1.10: dentro gli ETF. Il report di prova ha MSFT come titolo, ETF UCITS (con o senza composizione nell'app) e un ETF obbligazionario */
+  btn($("pfAlloc"), "Esposizione reale").click(); await wait(80);
+  { const L = T.pfLook(A.S), m = L.all.find(c => c.k === "MSFT"), v = txt($("pfAlloc"));
+    ok(A.ui.pfBy === "correlazione" || A.ui.pfBy === "corr", "vista Esposizione reale scelta");
+    ok($("lookList") && /Microsoft/.test(v) && /Composizion[ei] degli ETF/.test(v) && Math.abs(L.tot - T.sum(T.pfGroups(A.S, "titolo").map(g => g.v))) < 0.01, "esposizione reale: aziende e data delle composizioni, stesso totale della ripartizione per titolo");
+    ok(m && m.direct > 0 && Math.abs(m.direct - P.positions.find(p => p.sym === "MSFT").value) < 0.01 && (T.ltEtf({ sym: "CSPX" }) ? m.viaV > 0 && /dentro gli ETF/.test(v) : true), "esposizione reale: Microsoft come titolo" + (T.ltEtf({ sym: "CSPX" }) ? " e dentro CSPX (" + T.fmt.pct1(m.share) + " in tutto)" : ""));
+    ok(L.bond > 0 && /Obbligazioni/.test(v) && Math.abs(L.bond - P.positions.find(p => p.sym === "AGGH").value) < 0.01, "esposizione reale: l'ETF obbligazionario va in Obbligazioni");
+    ok(L.unknown.every(p => !T.ltEtf(p)) && (L.unknown.length ? /Senza composizione nell'app/.test(v) : true), "esposizione reale: ETF senza composizione elencati (" + L.unknown.map(p => p.sym).join(", ") + ")");
+    $("lookList").querySelectorAll("div.li.tap").find(x => /Microsoft/.test(txt(x))).dispatch("click"); await wait(50);
+    ok(!$("sheet").hidden && /Azioni MSFT nel portafoglio/.test(txt($("sheetBody"))), "esposizione reale: tocco su Microsoft, da dove arriva il peso"); T.closeSheet(); }
+  btn($("pfAlloc"), "Distribuzione").click(); await wait(80);
+  { const L = T.pfLook(A.S), v = txt($("pfAlloc"));
+    ok($("distList") && /Tecnologia/.test(v) && Math.abs(T.sum(L.sectors.map(s => s.v)) + L.cash + L.bond + L.unknownV + L.othersV - L.tot) < 0.05, "distribuzione: settori che tornano al totale del portafoglio");
+    btn($("distMode"), "Industrie").click(); await wait(80);
+    ok(/Software/.test(txt($("pfAlloc"))) && A.ui.pfDist === "industrie", "distribuzione: industrie");
+    $("distList").querySelectorAll("div.li.tap")[0].dispatch("click"); await wait(50);
+    ok(!$("sheet").hidden && /Microsoft|del portafoglio/.test(txt($("sheetBody"))), "distribuzione: tocco su un'industria, le aziende"); T.closeSheet();
+    btn($("distMode"), "Settori").click(); await wait(80); }
   btn($("pfAlloc"), "Per titolo").click(); await wait(80);
   $("pfPos").querySelectorAll("div.li.tap")[3].dispatch("click"); await wait(50);
   ok(/ISIN/.test(txt($("sheetBody"))) && /Prezzo/.test(txt($("sheetBody"))) && /Costo di acquisto/.test(txt($("sheetBody"))), "tocco su una posizione: scheda con prezzo, costo e ISIN"); T.closeSheet();

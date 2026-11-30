@@ -32,7 +32,6 @@ T.makeDemoState = () => {
   const rows = [];
   const vacFrom = new Date(end); vacFrom.setMonth(vacFrom.getMonth() - 3); vacFrom.setDate(10);
   const vacTo = new Date(vacFrom); vacTo.setDate(vacTo.getDate() + 9);
-  st.vacations = [{ from: T.iso(vacFrom), to: T.iso(vacTo), label: T.tr("Vacanza al mare") }];
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const ds = T.iso(d), inVac = d >= vacFrom && d <= vacTo;
     if (d.getDate() === 1) { rows.push({ d: ds, desc: "Palestra Fit", amt: -79 }); rows.push({ d: ds, desc: "Netflix", amt: -18.9 }); rows.push({ d: ds, desc: "Spotify", amt: -12.95 }); rows.push({ d: ds, desc: "Ricarica da conto principale", amt: 2500, rcat: "Ricarica" }); }
@@ -44,7 +43,7 @@ T.makeDemoState = () => {
   const tx = rows.map(r => ({ d: r.d, desc: r.desc, rcat: r.rcat || "Esercente", amtLoc: r.amt, cur: "CHF", amt: r.amt, fee: 0, acct: "Conto demo" }));
   T.mergeTxs(st, tx, "demo");
   const pre = T.presetBudget(st, "realistico"); st.categories.forEach(c => c.budget = pre[c.id] || 0);
-  st.budget = { preset: "realistico", vacationYear: 4000, investMonthly: 300 };
+  st.budget = { preset: "realistico", vacationYear: 0, investMonthly: 300 };
   Object.assign(st.fire, { birthYear: new Date().getFullYear() - 38, investable: 140000, cash: 25000, equityShare: 0.85,
     pensions: [{ name: T.tr("Pensione statale"), age: 65, monthly: 1900 }, { name: T.tr("Rendita cassa pensione"), age: 65, monthly: 1100 }], lumps: [] });
   st.portfolio = T.demoPortfolio();

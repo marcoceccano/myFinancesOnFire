@@ -137,27 +137,32 @@ A.renderPortafoglio = (main, embedded) => {
   if (P.lastError) top.appendChild(h("div.note.warn", { style: { marginBlockStart: "8px" } }, P.lastError));
   main.appendChild(top);
 
-  /* ripartizione */
+  /* ripartizione: per titolo, tipo, valuta, oppure guardando dentro gli ETF (Esposizione reale e Distribuzione) */
   const by = A.ui.pfBy || "titolo";
-  const groups = T.pfGroups(S, by), tot = T.sum(groups.map(g => g.v)) || 1;
-  const shown = groups.slice(0, 8), rest = groups.slice(8);
-  if (rest.length) shown.push({ k: "__altri", v: T.sum(rest.map(g => g.v)), items: rest.flatMap(g => g.items), rest });
-  const col = i => PALETTE[i % PALETTE.length];
-  const openGroup = g => {
-    if (g.k === "__cash") return A.groupSheet(T.tr("Liquidita'"), [], P.cash);
-    if (by === "titolo" && g.k !== "__altri" && g.items.length === 1) return A.posSheet(g.items[0]);
-    return A.groupSheet(g.k === "__altri" ? T.tr("Altri") : groupName(by, g), g.items, g.cash ? P.cash : 0);
-  };
-  const c1 = h("div.card#pfAlloc", h("h2", T.tr("Ripartizione")),
-    T.seg([["titolo", T.tr("Per titolo")], ["tipo", T.tr("Per tipo")], ["valuta", T.tr("Per valuta")]], by, v => { A.ui.pfBy = v; A.render(); }));
-  c1.appendChild(h("div", { style: { display: "flex", justifyContent: "center", marginBlockStart: "10px" } },
-    T.donut(shown.map((g, i) => ({ v: g.v, c: g.k === "__cash" || g.k === "CASH" ? T.FIXED_COLOR : col(i), n: g.k === "__altri" ? T.tr("Altri") : groupName(by, g), onClick: () => openGroup(g) })), A.pmK(P.nav), T.tr("totale"))));
-  const list = h("div.list");
-  shown.forEach((g, i) => list.appendChild(h("div.li.tap", { onclick: () => openGroup(g) }, h("i.dot", { style: { background: g.k === "__cash" || g.k === "CASH" ? T.FIXED_COLOR : col(i) } }),
-    h("div.grow", h("div.row.between", h("span.t", g.k === "__altri" ? T.tr("Altri") : groupName(by, g)), h("b", T.fmt.pct1(g.v / tot))), T.progress(g.v, tot, g.k === "__cash" || g.k === "CASH" ? T.FIXED_COLOR : col(i)),
-      h("div.d", A.pm(g.v) + (by === "titolo" && g.items[0] && g.k !== "__altri" ? " \u00b7 " + g.items[0].desc : by !== "titolo" ? " \u00b7 " + g.items.length + (g.items.length === 1 ? T.tr(" posizione") : T.tr(" posizioni")) : ""))))));
-  c1.appendChild(list);
+  const c1 = h("div.card#pfAlloc", h("h2", T.tr("Ripartizione")));
+  const bseg = T.seg([["titolo", T.tr("Per titolo")], ["tipo", T.tr("Per tipo")], ["valuta", T.tr("Per valuta")], ["corr", T.tr("Esposizione reale")], ["distr", T.tr("Distribuzione")]], by, v => { A.ui.pfBy = v; A.render(); });
+  bseg.classList.add("g32"); c1.appendChild(bseg);
   main.appendChild(c1);
+  if (by === "corr") A.pfCorr(c1);
+  else if (by === "distr") A.pfDistr(c1);
+  else {
+    const groups = T.pfGroups(S, by), tot = T.sum(groups.map(g => g.v)) || 1;
+    const shown = groups.slice(0, 8), rest = groups.slice(8);
+    if (rest.length) shown.push({ k: "__altri", v: T.sum(rest.map(g => g.v)), items: rest.flatMap(g => g.items), rest });
+    const col = i => PALETTE[i % PALETTE.length];
+    const openGroup = g => {
+      if (g.k === "__cash") return A.groupSheet(T.tr("Liquidita'"), [], P.cash);
+      if (by === "titolo" && g.k !== "__altri" && g.items.length === 1) return A.posSheet(g.items[0]);
+      return A.groupSheet(g.k === "__altri" ? T.tr("Altri") : groupName(by, g), g.items, g.cash ? P.cash : 0);
+    };
+    c1.appendChild(h("div", { style: { display: "flex", justifyContent: "center", marginBlockStart: "10px" } },
+      T.donut(shown.map((g, i) => ({ v: g.v, c: g.k === "__cash" || g.k === "CASH" ? T.FIXED_COLOR : col(i), n: g.k === "__altri" ? T.tr("Altri") : groupName(by, g), onClick: () => openGroup(g) })), A.pmK(P.nav), T.tr("totale"))));
+    const list = h("div.list");
+    shown.forEach((g, i) => list.appendChild(h("div.li.tap", { onclick: () => openGroup(g) }, h("i.dot", { style: { background: g.k === "__cash" || g.k === "CASH" ? T.FIXED_COLOR : col(i) } }),
+      h("div.grow", h("div.row.between", h("span.t", g.k === "__altri" ? T.tr("Altri") : groupName(by, g)), h("b", T.fmt.pct1(g.v / tot))), T.progress(g.v, tot, g.k === "__cash" || g.k === "CASH" ? T.FIXED_COLOR : col(i)),
+        h("div.d", A.pm(g.v) + (by === "titolo" && g.items[0] && g.k !== "__altri" ? " \u00b7 " + g.items[0].desc : by !== "titolo" ? " \u00b7 " + g.items.length + (g.items.length === 1 ? T.tr(" posizione") : T.tr(" posizioni")) : ""))))));
+    c1.appendChild(list);
+  }
 
   /* posizioni */
   const c3 = h("div.card#pfPos", h("h2", T.tr("Posizioni")));
@@ -195,6 +200,134 @@ A.renderPortafoglio = (main, embedded) => {
   const eq = T.sum(P.positions.filter(p => p.type === "ETF" || p.type === "STK" || p.type === "FUND").map(p => p.value)) / (P.nav || 1);
   c5.appendChild(h("p.small.muted", T.tr("Azioni, ETF e fondi sono il {p} del conto (nel FIRE la quota in azioni e' {q}). Gli ETF obbligazionari contano qui come ETF.", { p: T.fmt.pct(eq), q: T.fmt.pct(+F.equityShare || 0) })));
   main.appendChild(c5);
+};
+
+/* ---------- dentro gli ETF ---------- */
+const LOOK_PAL = ["#2F5D46", "#C4623F", "#D99A2B", "#4F7C8A", "#7A4E6D", "#8DB596", "#B5739D", "#9C7A4D", "#5C6B8A", "#E07B54", "#46564C", "#C9A24A"];
+const BUCKET = { other: T.OTHER_COLOR, cash: "#7C8C82", bond: "#8A8F86", etf: "#A89F8E", misc: "#C8BFAE" };
+/* barra a due toni: la parte tenuta come titolo e quella dentro gli ETF */
+const twoBar = (a, b, col) => h("div.bar-track.two", h("div.bar-fill", { style: { inlineSize: (T.clamp(a, 0, 1) * 100).toFixed(1) + "%", background: col } }), h("div.bar-fill.via", { style: { inlineSize: (T.clamp(b, 0, 1) * 100).toFixed(1) + "%", background: col } }));
+const symsOf = c => Object.entries(c.via).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+/* righe comuni: liquidita', obbligazioni, ETF senza composizione, altri strumenti */
+const bucketRows = look => {
+  const out = [];
+  if (look.cash > 0) out.push({ k: "__cash", v: look.cash, n: T.tr("Liquidita'"), c: BUCKET.cash, d: T.tr("sul conto Interactive Brokers"), open: () => A.groupSheet(T.tr("Liquidita'"), [], look.cash) });
+  if (look.bond > 0) out.push({ k: "__bond", v: look.bond, n: T.tr("Obbligazioni"), c: BUCKET.bond, d: T.tr("ETF e titoli obbligazionari"), open: () => A.groupSheet(T.tr("Obbligazioni"), A.S.portfolio.positions.filter(p => { const e = T.ltEtf(p); return (e && e.bond) || p.type === "BOND"; }), 0) });
+  if (look.unknownV > 0) out.push({ k: "__etf", v: look.unknownV, n: T.tr("ETF senza composizione"), c: BUCKET.etf, d: look.unknown.map(p => p.sym).join(", "), open: () => A.groupSheet(T.tr("ETF senza composizione"), look.unknown, 0) });
+  if (look.othersV > 0) out.push({ k: "__misc", v: look.othersV, n: T.tr("Altri strumenti"), c: BUCKET.misc, d: look.others.map(p => p.sym).join(", "), open: () => A.groupSheet(T.tr("Altri strumenti"), look.others, 0) });
+  return out;
+};
+const lookFoot = (card, look) => {
+  const a = look.asOf ? T.fmt.date(look.asOf) : "-", b = look.asOfMax ? T.fmt.date(look.asOfMax) : a;
+  card.appendChild(h("p.small.muted#lookFoot", { style: { margin: "10px 0 0" } }, (a === b ? T.tr("Composizione degli ETF al {d}, dai siti degli emittenti: cambia poco da un mese all'altro.", { d: a })
+    : T.tr("Composizioni degli ETF tra il {a} e il {b}, dai siti degli emittenti: cambiano poco da un mese all'altro.", { a, b })) +
+    (look.unknown.length ? " " + T.tr("Senza composizione nell'app: {l}, contati come un blocco unico.", { l: look.unknown.map(p => p.sym).join(", ") }) : "")));
+};
+const rowLi = (dot, title, pct, bar, sub, onClick) => h("div.li" + (onClick ? ".tap" : ""), onClick ? { onclick: onClick } : null, h("i.dot", { style: { background: dot } }),
+  h("div.grow", h("div.row.between", h("span.t", title), h("b", pct)), bar, sub ? h("div.d", sub) : null), onClick ? h("span.muted", "\u203a") : null);
+
+/* Esposizione reale (id interno corr; nella 1.10.0 si chiamava Correlazione): il peso vero di ogni azienda, titolo piu' quote dentro gli ETF */
+A.pfCorr = card => {
+  const S = A.S, look = T.pfLook(S), tot = look.tot;
+  card.appendChild(h("p.sub", { style: { marginBlockStart: "10px" } }, T.tr("Quanto pesa davvero ogni azienda, contando anche le azioni dentro gli ETF. Le aziende sotto l'1% del portafoglio sono in Altre azioni.")));
+  if (!look.all.length) { card.appendChild(h("div.empty", T.tr("Nessuna azione nel portafoglio"))); lookFoot(card, look); return; }
+  /* in breve: concentrazione, il titolo piu' grande che hai anche dentro gli ETF e l'azienda piu' grande che hai solo dentro gli ETF */
+  let both = null, only = null;
+  for (const c of look.big) {
+    if (c.direct > 0 && c.viaV > 0 && (!both || c.v > both.v)) both = c;
+    if (c.direct <= 0 && c.viaV > 0 && (!only || c.v > only.v)) only = c;
+  }
+  const top5 = T.sum(look.big.slice(0, 5).map(c => c.v)) / tot, ins = [];
+  if (look.big.length >= 5) ins.push(T.tr("Le prime 5 aziende sono il {p} del portafoglio.", { p: T.fmt.pct(top5) }));
+  if (both) ins.push(T.tr("{n} pesa {b}: {a} come titolo e il resto dentro gli ETF.", { n: both.name, a: T.fmt.pct1(both.direct / tot), b: T.fmt.pct1(both.share) }));
+  if (only) ins.push(T.tr("{n} pesa {b}, tutto dentro gli ETF.", { n: only.name, b: T.fmt.pct1(only.share) }));
+  if (ins.length) card.appendChild(h("div.note#lookInsight", ins.join(" ")));
+  const col = i => LOOK_PAL[i % LOOK_PAL.length];
+  const rows = look.big.map((c, i) => ({ k: c.k, v: c.v, n: c.name, c: col(i), co: c }));
+  if (look.other > 0) rows.push({ k: "__other", v: look.other, n: T.tr("Altre azioni"), c: BUCKET.other, d: T.tr("{n} aziende sotto l'1% e la parte piu' piccola degli ETF", { n: look.small.length }), open: () => A.lookOtherSheet(look) });
+  rows.push(...bucketRows(look));
+  card.appendChild(h("div", { style: { display: "flex", justifyContent: "center", marginBlockStart: "10px" } },
+    T.donut(rows.map(r => ({ v: r.v, c: r.c, n: r.n, onClick: r.co ? () => A.lookSheet(r.co, look) : r.open })), A.pmK(tot), T.tr("totale"))));
+  const max = Math.max(...look.big.map(c => c.share), 1e-9), list = h("div.list#lookList");
+  for (const r of rows) {
+    if (r.co) {
+      const c = r.co, sy = symsOf(c);
+      const sub = c.direct > 0 && c.viaV > 0 ? T.tr("{a} come titolo + {b} dentro gli ETF ({e})", { a: T.fmt.pct1(c.direct / tot), b: T.fmt.pct1(c.viaV / tot), e: sy.slice(0, 4).join(", ") })
+        : c.direct > 0 ? T.tr("solo come titolo") : T.tr("dentro gli ETF ({e})", { e: sy.slice(0, 4).join(", ") });
+      list.appendChild(rowLi(r.c, c.name + " \u00b7 " + c.k, T.fmt.pct1(c.share), twoBar(c.direct / tot / max, c.viaV / tot / max, r.c), sub, () => A.lookSheet(c, look)));
+    } else list.appendChild(rowLi(r.c, r.n, T.fmt.pct1(r.v / tot), T.progress(r.v, tot, r.c), A.pm(r.v) + (r.d ? " \u00b7 " + r.d : ""), r.open));
+  }
+  card.appendChild(list);
+  card.appendChild(h("div.legend", h("span", h("i.dot", { style: { background: "var(--ink)" } }), T.tr("come titolo")), h("span", h("i.dot", { style: { background: "var(--ink)", opacity: 0.42 } }), T.tr("dentro gli ETF"))));
+  lookFoot(card, look);
+};
+
+/* Distribuzione: settori e industrie (GICS), aziende degli ETF comprese */
+A.pfDistr = card => {
+  const S = A.S, look = T.pfLook(S), tot = look.tot, mode = A.ui.pfDist || "settori";
+  card.appendChild(h("p.sub", { style: { marginBlockStart: "10px" } }, T.tr("Le aziende, anche quelle dentro gli ETF, divise per settore e per industria (classificazione GICS). La parte degli ETF fuori dal dettaglio segue la ripartizione pubblicata dall'emittente.")));
+  const ms = T.seg([["settori", T.tr("Settori")], ["industrie", T.tr("Industrie")]], mode, v => { A.ui.pfDist = v; A.render(); });
+  ms.classList.add("mini"); ms.id = "distMode"; card.appendChild(h("div.row", { style: { justifyContent: "center", marginBlockStart: "4px" } }, ms));
+  if (!look.all.length && !look.rest) { card.appendChild(h("div.empty", T.tr("Nessuna azione nel portafoglio"))); lookFoot(card, look); return; }
+  let rows;
+  if (mode === "settori") {
+    rows = look.sectors.map(s => ({ k: s.k, v: s.v, n: T.ltSector(s.k === "?" ? null : s.k), c: T.ltSectorColor(s.k === "?" ? null : s.k),
+      d: s.inds.filter(x => x.k !== "_rest" && x.k !== "?" && x.share >= 0.0005).slice(0, 2).map(x => T.ltIndustry(x.k) + " " + T.fmt.pct1(x.share)).join(", "), open: () => A.sectorSheet(s, look) }));
+  } else {
+    const top = look.industries.filter(x => x.k !== "?").slice(0, 12), restI = look.industries.filter(x => !top.includes(x));
+    rows = top.map((x, i) => ({ k: x.k, v: x.v, n: T.ltIndustry(x.k), c: LOOK_PAL[i % LOOK_PAL.length], d: x.cos.slice(0, 3).map(c => c.k).join(", "), open: () => A.industrySheet(x, look) }));
+    const rv = T.sum(restI.map(x => x.v));
+    if (rv > 0) rows.push({ k: "__ind", v: rv, n: T.tr("Altre industrie"), c: "#B5AA97", d: T.tr("{n} industrie", { n: restI.length }), open: () => A.groupLookSheet(T.tr("Altre industrie"), restI.flatMap(x => x.cos), look) });
+    if (look.rest > 0) rows.push({ k: "__rest", v: look.rest, n: T.tr("Aziende piu' piccole degli ETF"), c: BUCKET.other, d: T.tr("fuori dal dettaglio delle composizioni") });
+  }
+  rows.push(...bucketRows(look));
+  card.appendChild(h("div", { style: { display: "flex", justifyContent: "center", marginBlockStart: "10px" } },
+    T.donut(rows.map(r => ({ v: r.v, c: r.c, n: r.n, onClick: r.open })), A.pmK(tot), T.tr("totale"))));
+  const list = h("div.list#distList"), max = Math.max(...rows.map(r => r.v), 1e-9);
+  for (const r of rows) list.appendChild(rowLi(r.c, r.n, T.fmt.pct1(r.v / tot), T.progress(r.v, max, r.c), A.pm(r.v) + (r.d ? " \u00b7 " + r.d : ""), r.open));
+  card.appendChild(list);
+  lookFoot(card, look);
+};
+
+/* foglio di un'azienda: da dove arriva il suo peso */
+A.lookSheet = (c, look) => {
+  const P = A.S.portfolio, tot = look.tot, body = h("div");
+  body.appendChild(h("div.big", A.pm(c.v)));
+  body.appendChild(h("div.small.muted", T.tr("{p} del portafoglio", { p: T.fmt.pct1(c.share) }) + (c.sec ? " \u00b7 " + T.ltSector(c.sec) + (c.ind ? ", " + T.ltIndustry(c.ind) : "") : "")));
+  const list = h("div.list", { style: { marginBlockStart: "10px" } });
+  if (c.direct > 0) list.appendChild(h("div.li", h("div.grow", h("div.t", T.tr("Azioni {s} nel portafoglio", { s: c.k })), T.progress(c.direct, c.v, "var(--brand)"), h("div.d", T.fmt.pct1(c.direct / tot) + T.tr(" del portafoglio"))), h("div.a", A.pm(c.direct))));
+  for (const [sym, v] of Object.entries(c.via).sort((a, b) => b[1] - a[1])) {
+    const pos = (P.positions || []).find(p => p.sym === sym), w = pos && pos.value ? v / pos.value : null;
+    list.appendChild(h("div.li", h("div.grow", h("div.t", T.tr("Dentro {e}", { e: sym })), T.progress(v, c.v, "var(--accent)"),
+      h("div.d", (w != null ? T.tr("{w} dell'ETF", { w: T.fmt.pct1(w) }) + " \u00b7 " : "") + T.fmt.pct1(v / tot) + T.tr(" del portafoglio"))), h("div.a", A.pm(v))));
+  }
+  body.appendChild(list);
+  if (c.viaV > 0 && c.direct > 0) body.appendChild(h("p.small.muted", T.tr("Come titolo pesa {a}; con gli ETF arriva a {b}.", { a: T.fmt.pct1(c.direct / tot), b: T.fmt.pct1(c.share) })));
+  T.sheet(c.name + " (" + c.k + ")", body, [h("button.btn.primary", { type: "button", onclick: () => T.closeSheet() }, T.tr("Chiudi"))]);
+};
+/* elenco di aziende (Altre azioni, un'industria, un gruppo di industrie) */
+A.groupLookSheet = (title, cos, look, extra) => {
+  const tot = look.tot, list = h("div.list"), MAX = 60;
+  const arr = cos.slice().sort((a, b) => b.v - a.v);
+  arr.slice(0, MAX).forEach(c => list.appendChild(h("div.li.tap", { onclick: () => A.lookSheet(c, look) }, h("div.grow", h("div.t", c.name + " \u00b7 " + c.k),
+    h("div.d", T.fmt.pct2(c.share) + T.tr(" del portafoglio"))), h("div.a", A.pm(c.v)))));
+  const body = h("div", h("div.big", A.pm(T.sum(arr.map(c => c.v)) + (extra ? extra.v : 0))), extra ? h("p.small.muted", extra.text) : null, list);
+  if (arr.length > MAX) body.appendChild(h("p.small.muted", T.tr("E altre {n} aziende.", { n: arr.length - MAX })));
+  T.sheet(title, body, [h("button.btn.primary", { type: "button", onclick: () => T.closeSheet() }, T.tr("Chiudi"))]);
+};
+A.lookOtherSheet = look => A.groupLookSheet(T.tr("Altre azioni"), look.small, look, look.rest > 0 ? { v: look.rest, text: T.tr("Comprende {r} di aziende piu' piccole dentro gli ETF, fuori dal dettaglio delle composizioni ({e}).", { r: A.pm(look.rest), e: Object.keys(look.restBy).join(", ") }) } : null);
+A.industrySheet = (x, look) => A.groupLookSheet(T.ltIndustry(x.k) + " \u00b7 " + T.fmt.pct1(x.share), x.cos, look);
+A.sectorSheet = (s, look) => {
+  const tot = look.tot, body = h("div", h("div.big", A.pm(s.v)), h("div.small.muted", T.tr("{p} del portafoglio", { p: T.fmt.pct1(s.share) })));
+  const list = h("div.list", { style: { marginBlockStart: "10px" } });
+  for (const x of s.inds) {
+    const name = x.k === "_rest" ? T.tr("Aziende piu' piccole degli ETF") : T.ltIndustry(x.k === "?" ? null : x.k);
+    list.appendChild(h("div.li" + (x.cos.length ? ".tap" : ""), x.cos.length ? { onclick: () => A.groupLookSheet(name, x.cos, look) } : null,
+      h("div.grow", h("div.row.between", h("span.t", name), h("b", T.fmt.pct1(x.v / tot))), T.progress(x.v, s.v, T.ltSectorColor(s.k === "?" ? null : s.k)),
+        h("div.d", x.cos.length ? x.cos.slice(0, 4).map(c => c.k).join(", ") : T.tr("fuori dal dettaglio delle composizioni"))), x.cos.length ? h("span.muted", "\u203a") : null));
+  }
+  body.appendChild(list);
+  T.sheet(T.ltSector(s.k === "?" ? null : s.k), body, [h("button.btn.primary", { type: "button", onclick: () => T.closeSheet() }, T.tr("Chiudi"))]);
 };
 
 /* foglio di una posizione */

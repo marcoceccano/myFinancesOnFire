@@ -14,6 +14,18 @@ Disponibile in italiano, inglese e tedesco. I dati restano sul telefono. L'app n
 - Conoscenza del progetto (storia, decisioni, integrazioni, trappole, app nativa, backlog): `conoscenza/`.
 - Tutti i test con un comando: `node tests/tutti.js` (oppure `npm test`; non ci sono pacchetti da installare).
 
+## Novita' della 1.10.1
+
+- **Icona nuova:** la fiamma che sale su verde bosco, sul telefono e nella schermata di benvenuto.
+- **Esposizione reale:** la vista del portafoglio che nella 1.10.0 si chiamava Correlazione.
+
+## Novita' della 1.10
+
+- **Le spese sono spese:** niente piu' periodi e budget delle vacanze, tutto conta nel budget e nelle medie.
+- **Home:** nel giorno per giorno scegli Settimana o Mese; il mese mostra tutti i giorni, con le frecce per i mesi precedenti.
+- **Budget:** restano i punti di partenza Attuale, Realistico e Ambizioso. Al posto dei cursori c'e' il confronto budget e speso, voce per voce, un mese alla volta, con gli ultimi 6 mesi in verde o in rosso.
+- **Portafoglio:** in Ripartizione le viste **Esposizione reale** (quanto pesa davvero ogni azienda, contando anche quella dentro gli ETF) e **Distribuzione** (settori e industrie).
+
 ## Novita' della 1.8
 
 - **Portafoglio dentro la voce FIRE:** in cima alla schermata FIRE un selettore Simulatore / Portafoglio; il riquadro della Home porta li'.
