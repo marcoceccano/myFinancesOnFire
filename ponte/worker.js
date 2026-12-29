@@ -1,54 +1,73 @@
-/* myFinances on FIRE · ponte per il collegamento automatico con la banca
+/* myFinances on FIRE · servizio myFinances (il "ponte"), versione 2
    ---------------------------------------------------------------------
-   Gira come Cloudflare Worker (piano gratuito). Fa da intermediario tra l'app sul telefono
-   e Enable Banking (servizio autorizzato di open banking), solo in LETTURA:
-   - conserva la chiave privata di Enable Banking, che non puo' stare nell'app pubblica;
-   - firma le richieste (JWT RS256) e risponde solo all'app (token segreto + origine consentita);
-   - non salva movimenti: li passa all'app e li dimentica;
-   - non puo' fare pagamenti: espone solo consenso, stato e lettura dei movimenti;
-   - (facoltativo) scarica il report Flex di Interactive Brokers (sola lettura) con il token che resta qui;
-   - (facoltativo) custodisce la copia condivisa della famiglia, gia' cifrata sul telefono:
-     il ponte e Cloudflare vedono solo dati illeggibili, la chiave e' solo nei telefoni.
+   Gira come Cloudflare Worker (piano gratuito). E' UN SOLO servizio per tutti quelli che usano l'app:
+   il suo indirizzo e' gia' scritto nell'app (file servizio.json del repository), chi usa l'app non configura nulla.
 
-   Variabili da impostare in Cloudflare (Settings > Variables and Secrets):
-     EB_APP_ID       testo    ID dell'applicazione Enable Banking (il nome del file .pem senza estensione)
-     EB_PRIVATE_KEY  segreto  contenuto completo del file .pem
-     APP_TOKEN       segreto  codice lungo generato dall'app (Altro > Collegamento automatico)
-     ALLOWED_ORIGIN  testo    https://TUO-UTENTE.github.io
-     REDIRECT_URL    testo    indirizzo esatto dell'app, es. https://TUO-UTENTE.github.io/myFinancesOnFire/
+   Funzioni per tutti (nessun codice di accesso: rispondono solo all'indirizzo dell'app, ALLOWED_ORIGIN):
+   - /v1/backup  copia di sicurezza automatica: un pacchetto per persona, cifrato sul telefono con il codice di recupero.
+                 Il servizio e Cloudflare vedono solo dati illeggibili: senza il codice nessuno li apre,
+                 nemmeno chi gestisce il servizio. La copia scade se non viene rinnovata per 400 giorni.
+   - /family     copia condivisa della famiglia, cifrata con la chiave che passa solo nel QR.
+   - /v1/ping    verifica dall'app (indirizzo e spazio dati).
 
-   Per la famiglia (facoltativo), in Settings > Bindings aggiungi un "KV namespace":
-     FAMIGLIA        KV       uno spazio Workers KV creato per l'app (es. myfinances-famiglia)
+   Funzioni personali di chi gestisce il servizio (serve il codice APP_TOKEN, che sta solo nei suoi telefoni):
+   - collegamento automatico con la banca tramite Enable Banking, solo in LETTURA: conserva la chiave privata,
+     firma le richieste (JWT RS256), non salva movimenti, non puo' fare pagamenti;
+   - report Flex di Interactive Brokers (sola lettura) con il token che resta qui.
 
-   Per Interactive Brokers (facoltativo), in Settings > Variables and Secrets:
-     IBKR_TOKEN      segreto  token del Flex Web Service (Performance & Reports > Flex Queries)
-     IBKR_QUERY_ID   testo    numero (Query ID) della Activity Flex Query
+   Impostazioni in Cloudflare
+     Settings > Variables and Secrets:
+       ALLOWED_ORIGIN  testo    https://TUO-UTENTE.github.io                     (obbligatoria)
+     Settings > Bindings, un "KV namespace":
+       FAMIGLIA        KV       spazio Workers KV, es. myfinances-famiglia         (obbligatorio: copie e famiglia)
+     Solo per le funzioni personali (Settings > Variables and Secrets):
+       APP_TOKEN       segreto  codice lungo generato dall'app (Altro > Impostazioni avanzate)
+       EB_APP_ID       testo    ID dell'applicazione Enable Banking (il nome del file .pem senza estensione)
+       EB_PRIVATE_KEY  segreto  contenuto completo del file .pem
+       REDIRECT_URL    testo    indirizzo esatto dell'app, es. https://TUO-UTENTE.github.io/myFinancesOnFire/
+       IBKR_TOKEN      segreto  token del Flex Web Service (Performance & Reports > Flex Queries)
+       IBKR_QUERY_ID   testo    numero (Query ID) della Activity Flex Query
 */
 const API = "https://api.enablebanking.com";
-const VERSION = "1.2.0";
+const VERSION = "2.0.1";
 let KEY_CACHE = null, JWT_CACHE = null;
+/* funzioni per tutti: nessun codice di accesso */
+const PUBLIC = { "/v1/backup": backup, "/family": family, "/v1/ping": ping };
+const MAX_BODY = 16 * 1024 * 1024;
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const allowed = String(env.ALLOWED_ORIGIN || "").split(",").map(s => s.trim().replace(/\/+$/, "")).filter(Boolean);
     const okOrigin = allowed.includes(origin);
-    const cors = { "Access-Control-Allow-Origin": okOrigin ? origin : (allowed[0] || "null"), "Access-Control-Allow-Methods": "POST, OPTIONS",
+    const cors = { "Access-Control-Allow-Origin": okOrigin ? origin : (allowed[0] || "null"), "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400", "Vary": "Origin" };
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/") {
-      const missing = ["EB_APP_ID", "EB_PRIVATE_KEY", "APP_TOKEN", "ALLOWED_ORIGIN", "REDIRECT_URL"].filter(k => !env[k]);
-      return json({ ok: missing.length === 0, service: "myfinances-ponte", version: VERSION, missing, family: hasKv(env), ibkr: hasIbkr(env) }, 200, cors);
+      const missing = ["ALLOWED_ORIGIN"].filter(k => !env[k]).concat(hasKv(env) ? [] : ["FAMIGLIA"]);
+      return json({ ok: missing.length === 0, service: "myfinances", version: VERSION, missing, backup: hasKv(env), family: hasKv(env),
+        private: !!env.APP_TOKEN, bank: hasBank(env), ibkr: hasIbkr(env) }, 200, cors);
     }
-    if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
+    if (request.method !== "POST") return json({ error: "method_not_allowed", hint: "service address expected, e.g. https://myfinances-ponte.NAME.workers.dev" }, 405, cors);
     if (!okOrigin) return json({ error: "origin_not_allowed", origin }, 403, cors);
-    if (!(await tokenOk(request, env))) return json({ error: "unauthorized" }, 401, cors);
+    if (+(request.headers.get("Content-Length") || 0) > MAX_BODY) return json({ error: "too_large" }, 413, cors);
+    const pub = PUBLIC[url.pathname];
+    if (!pub && !(await tokenOk(request, env))) return json({ error: "unauthorized" }, 401, cors);
     let body = {};
     try { body = await request.json(); } catch (e) { body = {}; }
+    if (!body || typeof body !== "object") body = {};
+    if (pub) {
+      body._ip = request.headers.get("CF-Connecting-IP") || "";
+      if (!rate(body._ip, url.pathname, body.op)) return json({ error: "too_many_requests" }, 429, cors);
+      try { return await pub(body, env, cors); }
+      catch (e) { return json({ error: "service_error", detail: String((e && e.message) || e).slice(0, 300) }, 502, cors); }
+    }
     try {
       switch (url.pathname) {
+        case "/v1/private": return json({ ok: true, version: VERSION, bank: hasBank(env), ibkr: hasIbkr(env), family: hasKv(env) }, 200, cors);
         case "/check": {
+          if (!hasBank(env)) return json({ error: "bank_not_configured" }, 501, cors);
           const r = await eb(env, "GET", "/application");
           if (!r.ok) return upstreamError(r, cors);
           const d = await r.json();
@@ -119,7 +138,6 @@ export default {
           const r = await eb(env, "DELETE", "/sessions/" + sid);
           return json({ ok: r.ok }, 200, cors);
         }
-        case "/family": return await family(body, env, cors);
         case "/ibkr": return await ibkr(body, env, cors);
         default: return json({ error: "not_found" }, 404, cors);
       }
@@ -128,6 +146,62 @@ export default {
     }
   }
 };
+
+/* verifica dall'app: indirizzo giusto, origine accettata, spazio dati presente */
+async function ping(body, env, cors) {
+  return json({ ok: true, service: "myfinances", version: VERSION, backup: hasKv(env), family: hasKv(env) }, 200, cors);
+}
+
+/* copia di sicurezza: un pacchetto cifrato per persona.
+   id  = identificativo (64 caratteri esadecimali) derivato dal codice di recupero sul telefono
+   wk  = chiave di scrittura, anche lei derivata dal codice: il servizio ne conserva solo l'impronta (SHA-256),
+         chi non ha il codice non puo' leggere, sovrascrivere o cancellare la copia
+   put: salva (la copia precedente resta come "prev" se ha piu' di 7 giorni o se la nuova e' molto piu' piccola)
+   get: restituisce la copia (which: "prev" per quella precedente); info: solo data e dimensione; delete: cancella tutto */
+const HEX64 = /^[0-9a-f]{64}$/;
+const SEALED = /^v1\.[gr]\.[\w-]+\.[\w-]+$/;
+const TTL = 400 * 86400;
+const MAX_DATA = 5000000;   /* 5 MB: dieci anni di movimenti compressi stanno sotto 1 MB */
+async function backup(body, env, cors) {
+  if (!hasKv(env)) return json({ error: "storage_missing" }, 501, cors);
+  const op = String(body.op || ""), id = String(body.id || ""), wk = String(body.wk || "");
+  if (!HEX64.test(id) || !HEX64.test(wk)) return json({ error: "bad_request" }, 400, cors);
+  const kv = env.FAMIGLIA, key = "bk:" + id, wh = await sha256hex(wk);
+  const cur = await kv.get(key, "json");
+  if (cur && !sameText(cur.wh, wh)) return json({ error: "wrong_key" }, 403, cors);
+  if (op === "put") {
+    const data = String(body.data || "");
+    if (!SEALED.test(data) || data.length > MAX_DATA) return json({ error: "bad_data" }, 400, cors);
+    if (!cur && !rate(body._ip, "create", "put")) return json({ error: "too_many_requests" }, 429, cors);
+    if (cur && (Date.now() - Date.parse(cur.at) > 7 * 864e5 || data.length < cur.size * 0.6)) await kv.put(key + ":prev", JSON.stringify(cur), { expirationTtl: TTL });
+    const next = { v: 1, at: new Date().toISOString(), size: data.length, wh, data };
+    await kv.put(key, JSON.stringify(next), { expirationTtl: TTL });
+    return json({ ok: true, at: next.at, size: next.size }, 200, cors);
+  }
+  if (op === "get" || op === "info") {
+    const prev = await kv.get(key + ":prev", "json");
+    const rec = body.which === "prev" ? prev : cur;
+    if (!rec || !sameText(rec.wh, wh)) return json({ error: "backup_not_found" }, 404, cors);
+    const out = { at: rec.at, size: rec.size, prev: body.which !== "prev" && prev ? { at: prev.at, size: prev.size } : null };
+    if (op === "get") out.data = rec.data;
+    return json(out, 200, cors);
+  }
+  if (op === "delete") { await kv.delete(key); await kv.delete(key + ":prev"); return json({ ok: true }, 200, cors); }
+  return json({ error: "bad_request" }, 400, cors);
+}
+
+/* limite di richieste per indirizzo IP (nella memoria del Worker: protezione semplice contro gli abusi, non un muro) */
+const HITS = new Map();
+function rate(ip, path, op) {
+  if (!ip) return true;
+  const now = Date.now(), k = ip + "|" + path + "|" + (op === "put" || op === "delete" ? "w" : "r");
+  let e = HITS.get(k);
+  if (!e || now - e.t > 3600e3) { if (HITS.size > 5000) HITS.clear(); e = { t: now, n: 0 }; HITS.set(k, e); }
+  e.n++;
+  /* nuove copie o famiglie: poche all'ora (riempirebbero lo spazio); scritture e letture normali: molte di piu' */
+  const max = path === "create" ? 10 : path === "/family" ? (k.endsWith("w") ? 300 : 900) : (k.endsWith("w") ? 40 : 120);
+  return e.n <= max;
+}
 
 /* copia condivisa della famiglia: un solo valore cifrato per famiglia, con numero di versione.
    get: legge (se "have" e' gia' la versione attuale risponde senza dati)
@@ -147,12 +221,13 @@ async function family(body, env, cors) {
   }
   if (op === "put") {
     const data = String(body.data || "");
-    if (!/^v1\.[gr]\.[\w-]+\.[\w-]+$/.test(data) || data.length > 20000000) return json({ error: "bad_data" }, 400, cors);
+    if (!SEALED.test(data) || data.length > MAX_DATA) return json({ error: "bad_data" }, 400, cors);
     const cur = await kv.get(key, "json"), curVer = cur ? cur.ver : 0;
     if (body.create ? !!cur : !cur) return json({ error: body.create ? "conflict" : "family_not_found", ver: curVer }, body.create ? 409 : 404, cors);
+    if (body.create && !rate(body._ip, "create", "put")) return json({ error: "too_many_requests" }, 429, cors);
     if (!body.create && +body.base !== curVer) return json({ error: "conflict", ver: curVer }, 409, cors);
     const next = { ver: curVer + 1, at: new Date().toISOString(), data };
-    await kv.put(key, JSON.stringify(next));
+    await kv.put(key, JSON.stringify(next), { expirationTtl: TTL });
     return json({ ver: next.ver, at: next.at }, 200, cors);
   }
   if (op === "delete") { await kv.delete(key); return json({ ok: true }, 200, cors); }
@@ -163,7 +238,8 @@ async function family(body, env, cors) {
    1) SendRequest con token e Query ID -> codice di riferimento; 2) GetStatement finche' il report e' pronto. */
 const IB_BASE = "https://ndcdyn.interactivebrokers.com/AccountManagement/FlexWebService";
 const IB_WAIT = ["1001", "1004", "1005", "1006", "1007", "1008", "1009", "1019", "1021"];
-const hasIbkr = env => !!(env.IBKR_TOKEN && env.IBKR_QUERY_ID);
+const hasIbkr = env => !!(env.IBKR_TOKEN && env.IBKR_QUERY_ID && env.APP_TOKEN);
+const hasBank = env => !!(env.EB_APP_ID && env.EB_PRIVATE_KEY && env.APP_TOKEN && env.REDIRECT_URL);
 const xmlTag = (x, t) => { const m = String(x || "").match(new RegExp("<" + t + ">([^<]*)</" + t + ">", "i")); return m ? m[1].trim() : ""; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function ibkr(body, env, cors) {
@@ -182,15 +258,27 @@ async function ibkr(body, env, cors) {
   /* il report si scarica solo da interactivebrokers.com */
   try { if (!/(^|\.)interactivebrokers\.com$/i.test(new URL(url).hostname)) url = IB_BASE + "/GetStatement"; } catch (e) { url = IB_BASE + "/GetStatement"; }
   if (!/^\d+$/.test(ref)) return fail("", "reference");
+  /* 2.0.1: se il server indicato da IBKR non risponde (403, 5xx, 530 di Cloudflare: nessuna risposta XML di IBKR),
+     si passa all'indirizzo standard e poi a un User-Agent documentato da IBKR ("Java/1.8"). Gli errori XML di IBKR restano errori. */
+  const std = IB_BASE + "/GetStatement", ways = [{ url, ua: H["User-Agent"] }];
+  if (url !== std) ways.push({ url: std, ua: H["User-Agent"] });
+  ways.push({ url: std, ua: "Java/1.8" });
   /* al massimo 6 tentativi: con la richiesta iniziale restano sotto il limite di 10 al minuto */
-  let last = "";
+  let last = "", w = 0, http = 0;
   for (let i = 0; i < 6; i++) {
     await sleep(i === 0 ? Math.min(pause, 1500) : pause);
-    const r2 = await fetch(url + "?t=" + encodeURIComponent(token) + "&q=" + ref + "&v=3", { headers: H });
-    const x2 = await r2.text();
+    const way = ways[w];
+    let r2, x2 = "";
+    try { r2 = await fetch(way.url + "?t=" + encodeURIComponent(token) + "&q=" + ref + "&v=3", { headers: Object.assign({}, H, { "User-Agent": way.ua }) }); x2 = await r2.text(); }
+    catch (e) { r2 = { status: 0 }; }
     if (/<FlexQueryResponse[\s>]/.test(x2)) return new Response(JSON.stringify({ xml: x2 }), { status: 200, headers: Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors) });
     last = xmlTag(x2, "ErrorCode");
-    if (!IB_WAIT.includes(last)) return fail(last || r2.status, xmlTag(x2, "ErrorMessage") || "GetStatement");
+    if (!last) {   /* nessuna risposta di IBKR: prova la strada successiva */
+      http = r2.status;
+      if (w < ways.length - 1) { w++; continue; }
+      return fail(http || "", "GetStatement " + new URL(way.url).hostname);
+    }
+    if (!IB_WAIT.includes(last)) return fail(last, xmlTag(x2, "ErrorMessage") || "GetStatement");
   }
   return json({ error: "ibkr_pending", code: last }, 504, cors);
 }
@@ -214,6 +302,10 @@ function psuHeaders(request, env) {
     "Psu-Referer": String(env.REDIRECT_URL || "")
   };
 }
+
+const sha256hex = async t => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t)))), b => b.toString(16).padStart(2, "0")).join("");
+/* confronto di due testi in tempo costante */
+const sameText = (a, b) => { a = String(a || ""); b = String(b || ""); if (a.length !== b.length || !a) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
 /* confronto del token in tempo costante */
 async function tokenOk(request, env) {
