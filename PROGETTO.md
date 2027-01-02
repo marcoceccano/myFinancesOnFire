@@ -6,7 +6,8 @@ Questo documento descrive com'e' fatta l'app e perche'. Serve a chi continua lo 
 
 1. **App e dati separati.** Il codice non contiene dati personali. I dati entrano solo con import o backup e restano sul dispositivo.
 2. **Pubblicabile in qualsiasi momento.** Un nuovo utente parte da una configurazione guidata (circa 3 minuti) o dai dati di esempio.
-3. **Nessun server.** Calcoli, grafici e lettura dei file avvengono sul telefono. Niente account, niente statistiche, niente librerie da CDN.
+3. **Nessun server che legge i dati.** Calcoli, grafici e lettura dei file avvengono sul telefono. Niente account, niente statistiche, niente librerie da CDN. Dalla 1.11 il **servizio myFinances** (un Cloudflare Worker, uno per tutti) custodisce solo copie cifrate sul telefono: copia di sicurezza e famiglia.
+6. **Niente da configurare per chi usa l'app.** L'indirizzo del servizio e' scritto nell'app (`servizio.json`); indirizzi, codici e verifiche stanno solo in Altro > Impostazioni avanzate.
 4. **Funziona offline.** Progressive Web App con service worker; installabile su Android da Chrome.
 5. **Zero dipendenze.** Solo JavaScript del browser (DecompressionStream, IndexedDB, WebCrypto, SVG). Il build e' un piccolo script Python.
 
@@ -28,25 +29,28 @@ src/
     05-categorize.js    categorie e regole predefinite generiche, classificazione, regole utente
     06-stats.js         medie, quadro mensile, settimane, aggregati, proposte di budget
     07-fire.js          simulatore Monte Carlo
-    12-bank.js          collegamento automatico: chiamate al ponte, conversione dei movimenti, sincronizzazione
+    12-bank.js          servizio myFinances (T.SERVICE_URL, T.serviceUrl, T.svcCall) e collegamento automatico: chiamate, conversione dei movimenti, sincronizzazione
     13-family.js        famiglia: copia condivisa cifrata (AES-GCM), unione a tre vie, creazione, ingresso, allineamento
     15-ibkr.js          Interactive Brokers: lettura del report Flex (XML), sintesi del portafoglio, legame con il FIRE
     16-lookthrough.js   dentro gli ETF: composizioni salvate (T.LT) e peso vero per azienda, settore e industria (T.pfLook)
+    17-cloud.js         copia di sicurezza: codice di recupero, chiavi HKDF, cifratura AES-GCM, chiamate /v1/backup
     14-qr.js            codice QR (ISO/IEC 18004, modo byte, correzione M) disegnato in SVG
     09-demo.js          dati di esempio inventati
-    10-dom.js           helper per l'interfaccia (h, foglio, toast, campi)
+    10-dom.js           helper per l'interfaccia (h, foglio, toast, campi, scorrimento di lato)
     11-charts.js        grafici SVG: anello, colonne, ciambella, linea e ventaglio (toccabili), semicerchio di riuscita, settimana giorno per giorno
     20-app.js           stato dell'interfaccia, navigazione, Home
     21-spese.js         schermata Spese e modifica movimento
     22-budget.js        schermata Budget
     23-fire.js          schermata FIRE
     24-altro.js         impostazioni, import, backup, configurazione guidata
-    25-collega.js       schermata del collegamento automatico, consenso, aggiornamento
+    25-collega.js       schermata del collegamento automatico, consenso, aggiornamento, Impostazioni avanzate e verifica del servizio
     27-portafoglio.js   schermata Portafoglio, riquadro in Home, Altro > Interactive Brokers
     26-famiglia.js      schermata Famiglia, ingresso dal QR, allineamento automatico, Ricomincia da zero
+    28-copia.js         copia automatica, Altro > Copia di sicurezza, codice al sicuro (Google Password Manager, condivisione), Ritrova i miei dati
     30-main.js          avvio, service worker, installazione
   static/               manifest, service worker, icone, privacy.html (copiati in docs/)
-ponte/worker.js         ponte Cloudflare Worker verso Enable Banking (vedi sotto)
+ponte/worker.js         servizio myFinances (Cloudflare Worker 2.0.0): copie di sicurezza e famiglia per tutti, Enable Banking e Interactive Brokers con APP_TOKEN
+servizio.json           indirizzo del servizio scritto nell'app (lo legge build.py)
 docs/                   app costruita, da pubblicare
 tests/                  unit.js (moduli), smoke.js (interfaccia completa in Node con un DOM minimo), fixtures inventate
 ```
@@ -67,7 +71,8 @@ Un unico oggetto salvato in IndexedDB (database `myfinances-on-fire`, chiave `st
 | `fire` | parametri del simulatore (vedi sotto) |
 | `csvProfiles` | mappature colonne ricordate per i CSV generici, chiave = intestazione |
 | `imports`, `meta` | storico import, ultimo backup |
-| `bank` | collegamento automatico: indirizzo e codice del ponte, paese, sessione, scadenza del consenso, conti, ultima data per conto, ultimo aggiornamento |
+| `bank` | servizio e collegamento automatico: indirizzo personalizzato del servizio (vuoto = quello dell'app), codice di accesso personale, paese, sessione, scadenza del consenso, conti, ultima data per conto, ultimo aggiornamento |
+| `cloud` | copia di sicurezza: `code` (codice di recupero), `on`, `saved` e `savedHow` (manager, share, paper, restore), `lastAt`, `lastTry`, `lastError`, `checked`, `print` (impronta dei dati), `size`. Non va nel backup su file ne' nella copia stessa |
 
 `flow` vale `spesa`, `escluso` (ricariche, cambi, investimenti, giroconti, pagamento carta) o `entrata`. I rimborsi restano `spesa` con importo positivo e riducono il totale.
 
@@ -95,13 +100,22 @@ Quando l'utente corregge un movimento con *vale anche per gli altri*, nasce una 
 - **UBS, PDF "Pagamenti registrati".** Decifra RC4 o AES con password vuota, decomprime e ricostruisce le righe per coordinate. Propone voci di costo fisso, riconoscendo affitto, cassa malati, leasing, energia, telefonia e 3a. Aggiorna le voci esistenti in base al beneficiario.
 - **CSV generico di qualsiasi banca.** Riconosce automaticamente data, descrizione, importo o addebito/accredito e valuta. L'utente conferma le colonne con un'anteprima, e la mappatura viene ricordata.
 
+## Copia di sicurezza (17-cloud.js, 28-copia.js, servizio /v1/backup)
+
+- **Codice di recupero:** 22 caratteri casuali (alfabeto di Crockford, 110 bit) + 2 di controllo (SHA-256), mostrati a gruppi di 4. Chi lo scrive puo' usare minuscole, spazi, O al posto di 0, I o L al posto di 1.
+- **Chiavi:** HKDF-SHA256 dal codice, sale `myfinances-backup-v1`: `id` (identificativo, 64 hex), `wk` (chiave di scrittura, 64 hex; il servizio tiene solo `sha256(wk)`) e la chiave AES-GCM 256. Formato `v1.g.<iv>.<dati>` come la famiglia, con `id` come dato associato.
+- **Contenuto:** tutto lo stato, famiglia compresa, senza `cloud`. Il backup su file invece toglie `cloud` e `family`.
+- **Quando:** 15 secondi dopo l'avvio, al ritorno nell'app e ogni 30 minuti si controlla; al massimo una copia al giorno, 10 minuti dopo un import, un ripristino o l'ingresso in famiglia. Se l'impronta dei dati non cambia non si rimanda nulla (ma almeno una volta al mese, per la scadenza di 400 giorni). Mai con i dati di esempio.
+- **Ritrova i miei dati:** nella schermata di benvenuto; codice scritto o preso da Google Password Manager (`navigator.credentials.get`). Mostra data, movimenti, famiglia; propone la copia precedente se c'e'. Al ripristino la base della famiglia diventa lo stato ripristinato (vince la copia condivisa).
+- **Ricomincia da zero** puo' cancellare anche la copia online.
+
 ## Collegamento automatico (12-bank.js, 25-collega.js, ponte/worker.js)
 
-- **Percorso dei dati:** banca -> Enable Banking (AISP autorizzato, modalita' ristretta gratuita con i propri conti) -> ponte dell'utente (Cloudflare Worker) -> app.
+- **Percorso dei dati:** banca -> Enable Banking (AISP autorizzato, modalita' ristretta gratuita con i propri conti) -> servizio myFinances (Cloudflare Worker) -> app. E' una funzione personale di chi gestisce il servizio (codice `APP_TOKEN` in Impostazioni avanzate).
 - **Il ponte:**
   - firma le richieste con JWT RS256 (chiave privata Enable Banking come Secret);
   - accetta solo richieste dall'origine dell'app (`ALLOWED_ORIGIN`) con il codice `APP_TOKEN`, confrontato in tempo costante;
-  - espone solo `/check`, `/banks`, `/connect`, `/session`, `/status`, `/transactions`, `/disconnect`;
+  - espone solo `/check`, `/banks`, `/connect`, `/session`, `/status`, `/transactions`, `/disconnect` (e `/v1/private` per la verifica del codice);
   - non salva nulla e non espone i pagamenti;
   - l'indirizzo di ritorno del consenso e' fisso (`REDIRECT_URL`) e non arriva dal client;
   - inoltra le intestazioni PSU (utente presente) e riprova senza se la banca le rifiuta.
@@ -162,17 +176,18 @@ Quando l'utente corregge un movimento con *vale anche per gli altri*, nasce una 
 - `node tests/qr.js docs/index.html`: tabelle della norma QR (capacita', blocchi, allineamento, formato, versione) e lettura completa delle matrici generate con un decodificatore indipendente.
 - `node tests/famiglia.js docs/index.html [backup.json]`: due telefoni con l'app vera (contesti separati), ponte vero con KV simulato. Copre creazione, cifratura, QR, ingresso, modifiche incrociate e conflitti, scritture concorrenti sul ponte (409), regole, ruoli FIRE e profilo, Revolut condiviso, cambio chiave, uscita, Ricomincia da zero.
 - `node tests/portafoglio.js docs/index.html [backup.json]`: app + ponte + Interactive Brokers simulato con un report inventato (`tests/fixtures/flex-esempio.xml`): lettura, Home, schermata, ripartizioni, schede, grafico, dividendi, collegamento al FIRE, aggiornamento automatico, token scaduto, promemoria, conto in altra valuta.
-- `node tests/ponte.mjs`: ponte con Enable Banking simulato (firma JWT verificata, chiavi PKCS#8 e PKCS#1, CORS, token, percorsi rifiutati, nessun accesso ai pagamenti).
+- `node tests/ponte.mjs`: servizio con Enable Banking simulato (firma JWT verificata, chiavi PKCS#8 e PKCS#1, CORS, token, percorsi rifiutati, nessun accesso ai pagamenti), famiglia e copie di sicurezza senza codice di accesso, chiave di scrittura, copia precedente, scadenza, limiti.
+- `node tests/copia.js docs/index.html`: il percorso di chi non sa nulla di servizi: telefono nuovo, configurazione, copia automatica cifrata, codice in Google Password Manager e condiviso, azzeramento, Ritrova i miei dati (scritto male, sbagliato, da Google), famiglia senza codice di accesso e ripristino dentro la famiglia, Ricomincia da zero con la copia online, dati di esempio, servizio vecchio.
 - `node tests/collegamento.js docs/index.html [backup.json]`: app + ponte reale + banca simulata. Copre verifica, consenso, ritorno, primo aggiornamento senza doppioni con l'estratto, movimenti in sospeso, limiti dell'aggiornamento automatico, avvisi di scadenza ed errori.
-- `node tests/smoke.js docs/index.html [estratto-revolut.xlsx] [pagamenti-ubs.pdf]`: configurazione guidata, dati di esempio, tutte le schermate, settimana giorno per giorno con pannello del giorno e della settimana, scheda FIRE della Home, cursore dell'eta' e grafici FIRE da toccare, modifica movimento con regola, budget, FIRE, impostazioni, backup e ripristino, import reali facoltativi, CSV generico. Segnala anche gli errori JavaScript.
+- `node tests/smoke.js docs/index.html [estratto-revolut.xlsx] [pagamenti-ubs.pdf]`: configurazione guidata, dati di esempio, tutte le schermate, settimana giorno per giorno con pannello del giorno e della settimana, scorrimento di lato per settimana e mese, scheda FIRE della Home, cursore dell'eta' e grafici FIRE da toccare, modifica movimento con regola, budget, FIRE, impostazioni, backup e ripristino, import reali facoltativi, CSV generico. Segnala anche gli errori JavaScript.
 - I file reali si passano solo da riga di comando e non vanno mai nel repository (vedi `.gitignore`).
 
 ## Famiglia (13-family.js, 26-famiglia.js, ponte /family)
 
-- **Chiavi:** chi crea la famiglia genera un identificativo (18 byte) e una chiave AES-256 (32 byte). Il QR contiene `#famiglia=` + base64url di `[1, id, chiave, indirizzo del ponte, APP_TOKEN, nome]`. Il frammento dopo `#` non arriva mai al server di GitHub e l'app lo toglie subito dalla barra degli indirizzi.
+- **Chiavi:** chi crea la famiglia genera un identificativo (18 byte) e una chiave AES-256 (32 byte). Il QR contiene `#famiglia=` + base64url di `[1, id, chiave, indirizzo del servizio, APP_TOKEN, nome]`; dalla 1.11 il codice di accesso c'e' solo se chi invita lo ha (funzioni personali), altrimenti e' vuoto. Il frammento dopo `#` non arriva mai al server di GitHub e l'app lo toglie subito dalla barra degli indirizzi.
 - **Copia condivisa:** movimenti, regole, categorie, vacanze, costi fissi, import, profili CSV, budget, FIRE, profilo (nome, valuta, reddito, cambi), collegamento Revolut (ponte, sessione, conti, ultimo aggiornamento, cursori) e l'elenco dei telefoni. Restano locali lingua, interfaccia, base dell'allineamento e chiavi.
 - **Cifratura:** JSON compresso gzip, AES-GCM con IV casuale e l'identificativo della famiglia come dato associato. Formato `v1.g.<iv>.<dati>`. Il ponte rifiuta tutto cio' che non ha questo formato.
-- **Ponte:** `POST /family` con `op` get/put/delete. Un valore KV per famiglia con numero di versione; put solo sulla versione attuale (altrimenti 409, il telefono rilegge e riunisce). `have` evita di riscaricare se la versione non e' cambiata.
+- **Servizio:** `POST /family` con `op` get/put/delete, senza codice di accesso dalla 2.0.0. Un valore KV per famiglia con numero di versione; put solo sulla versione attuale (altrimenti 409, il telefono rilegge e riunisce). `have` evita di riscaricare se la versione non e' cambiata.
 - **Unione a tre vie** (base = ultimo allineamento, salvata a parte con chiave `famBase`): voce per voce (movimenti per id, categorie per id, regole per esercente, vacanze per date e nome, ...). Se e' cambiato solo un lato vince quel lato; se sono cambiati tutti e due vince il telefono che allinea per ultimo. Le cancellazioni si propagano senza segnaposto grazie alla base.
 - **Ruoli:** FIRE e profilo li prende sempre dal telefono di chi ha creato la famiglia; chi entra tiene in locale solo `fire.retireAge` (il cursore). Le schermate FIRE e Profilo sono in sola lettura per chi entra; il collegamento Revolut si aggiorna ma non si rinnova ne' si scollega.
 - **Revolut:** `lastSync` e i cursori sono condivisi (vince il piu' recente), cosi' un telefono non riscarica se l'altro l'ha appena fatto (limite PSD2 di circa 4 accessi al giorno senza l'utente presente).
@@ -181,7 +196,7 @@ Quando l'utente corregge un movimento con *vale anche per gli altri*, nasce una 
 
 ## Ricomincia da zero
 
-Propone il backup, permette di tenere ponte e consenso Revolut (i movimenti degli ultimi 90 giorni si riscaricano), altrimenti revoca il consenso. Scioglie la famiglia (chi l'ha creata) o ne esce (chi c'e' entrato). Cancella l'archivio, la base della famiglia, il database con il vecchio nome `traguardo` e le copie in localStorage, poi riparte dalla configurazione iniziale.
+Propone il backup, permette di tenere codice di accesso e consenso Revolut, e di cancellare anche la copia di sicurezza online (i movimenti degli ultimi 90 giorni si riscaricano), altrimenti revoca il consenso. Scioglie la famiglia (chi l'ha creata) o ne esce (chi c'e' entrato). Cancella l'archivio, la base della famiglia, il database con il vecchio nome `traguardo` e le copie in localStorage, poi riparte dalla configurazione iniziale.
 
 ## Interactive Brokers (15-ibkr.js, 27-portafoglio.js, ponte /ibkr)
 
@@ -211,6 +226,7 @@ Una volta sola (`meta.v14`): la soglia di probabilita' passa da 85% a 90% se era
 - **Niente librerie:** nessun aggiornamento di sicurezza da inseguire e nessuna chiamata di rete.
 - **Settimana da lunedi'.** Il tetto settimanale e' il budget mensile delle spese variabili x 12 / 52. Dalla 1.10 non c'e' piu' un budget vacanze a parte: tutte le spese contano.
 - **Medie mensili** calcolate sui giorni coperti dai dati (giorni / 30,44).
+- **Scorrere di lato (1.12).** In Home `T.swipe` sul Budget settimanale (`#weekCard`) e sul Giorno per giorno (`#dayCard`): verso destra il periodo precedente, verso sinistra il successivo, come le frecce. Nella vista Mese il Giorno per giorno cambia mese. Soglia 60 px (30 px se il gesto e' rapido); oltre la settimana o il mese in corso il riquadro torna al suo posto. Dopo il cambio il riquadro nuovo entra dal lato giusto (`A.ui.slide`, una volta sola).
 - **Un solo stato per dispositivo.** Per usare l'app in due si passa il backup; la sincronizzazione vera e' nella roadmap.
 
 ## Roadmap e app nativa

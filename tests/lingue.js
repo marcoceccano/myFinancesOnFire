@@ -4,7 +4,7 @@
 const fs = require("fs"), stub = require("./dom-stub.js");
 const [, , htmlPath, backupPath] = process.argv;
 let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FAIL ") + m); if (!c) fails++; };
-const html = fs.readFileSync(htmlPath, "utf8"), js = html.split("<script>")[1].split("</script>")[0];
+const html = fs.readFileSync(htmlPath, "utf8"), js = html.split("<script>")[1].split("</script>")[0].replace(/T\.SERVICE_URL = "[^"]*";/, 'T.SERVICE_URL = "";') /* i test non usano mai il servizio vero di servizio.json */;
 global.document = stub.document; global.window = global;
 Object.defineProperty(global, "location", { value: { protocol: "https:", hostname: "x.github.io", origin: "https://x.github.io", pathname: "/myFinancesOnFire/", search: "", href: "" }, configurable: true, writable: true });
 global.history = { length: 1, pushState() { }, replaceState() { }, back() { } }; global.scrollTo = () => { }; global.addEventListener = () => { };
@@ -24,12 +24,17 @@ const ITALIAN = /\b(spese|movimenti|importa|aggiorna|settimana|giorni|risparmio|
   else { T.setLang("it"); T.A.S = T.makeDemoState(); T.A.S.profile.lang = "it"; }
   const S = T.A.S;
   ok((S.profile.lang || "it") === "it", "i dati esistenti restano in italiano finche' non cambi lingua");
+  /* 1.11: servizio dell'app e copia di sicurezza attiva (nei test non c'e' rete: le copie falliscono e si vedono anche gli avvisi) */
+  global.fetch = async () => { throw new Error("rete non disponibile nei test"); };
+  T.SERVICE_URL = "https://servizio.example.workers.dev"; S.profile.demo = false; await T.cloudEnsure(S);
   for (const L of ["de", "en", "it"]) {
     T._miss = new Set();
     T.A.setLanguage(L); await wait(50);
     const seen = [];
     for (const v of ["home", "spese", "budget", "fire", "altro"]) { T.A.go(v); await wait(1300); seen.push(txt($("view"))); }
-    for (const sub of ["collega", "famiglia", "ibkr", "profilo", "fissi", "categorie", "regole", "storico", "backup", "info"]) { T.A.go("altro", sub); await wait(80); seen.push(txt($("view"))); }
+    for (const sub of ["collega", "famiglia", "ibkr", "profilo", "fissi", "categorie", "regole", "storico", "copia", "avanzate", "info"]) { T.A.go("altro", sub); await wait(80); seen.push(txt($("view"))); }
+    /* 1.11: Ritrova i miei dati */
+    T.A.findFlow(); await wait(50); seen.push(txt($("sheetBody"))); T.closeSheet();
     /* fogli */
     T.A.go("spese"); await wait(600);
     const li = $("view").querySelectorAll("div.li.tap").find(x => /\d{2}[./]\d{2}[./]\d{4}/.test(txt(x))); if (li) { li.dispatch("click"); await wait(80); seen.push(txt($("sheetBody"))); T.closeSheet(); }
@@ -49,7 +54,9 @@ const ITALIAN = /\b(spese|movimenti|importa|aggiorna|settimana|giorni|risparmio|
     { const dh = $("dayCard") ? $("dayCard").querySelectorAll("rect.hit") : []; if (dh.length) { dh[dh.length - 1].dispatch("click"); await wait(80); seen.push(txt($("sheetBody"))); T.closeSheet(); } }
     T.A.go("spese"); await wait(300);
     /* 1.6: dettagli della schermata Spese, costi fissi, periodo personalizzato */
-    { $("catCard").querySelectorAll("div.li.tap")[0].dispatch("click"); await wait(80); seen.push(txt($("sheetBody"))); T.closeSheet();
+    { /* a inizio anno "Da inizio anno" puo' non avere ancora spese: allora gli ultimi 10 mesi */
+      if (!$("catCard").querySelectorAll("div.li.tap").length) { T.A.ui.period = "custom"; T.A.ui.from = T.addDays(T.today(), -300); T.A.ui.to = T.today(); T.A.render(); await wait(150); }
+      $("catCard").querySelectorAll("div.li.tap")[0].dispatch("click"); await wait(80); seen.push(txt($("sheetBody"))); T.closeSheet();
       const bars = $("trendCard").querySelectorAll("rect.hit"); bars[bars.length - 1].dispatch("click"); await wait(80); seen.push(txt($("sheetBody"))); T.closeSheet();
       T.A.ui.withFixed = true; T.A.ui.period = "custom"; T.A.ui.from = "2026-09-01"; T.A.ui.to = "2026-10-15"; T.A.render(); await wait(200); seen.push(txt($("view")));
       T.A.fixedSheet("2026-09-01", "2026-10-15"); await wait(50); seen.push(txt($("sheetBody"))); T.closeSheet();
@@ -69,11 +76,14 @@ const ITALIAN = /\b(spese|movimenti|importa|aggiorna|settimana|giorni|risparmio|
     }
     ok(/[A-Za-z]/.test(all) && stub.errors.length === 0, L + ": tutte le schermate disegnate senza errori (" + all.length + " caratteri)");
   }
+  /* 1.12: tutto il periodo con dati (grafico mese per mese) e nessun anno fisso, cosi' il controllo vale in ogni giorno dell'anno.
+     Mesi che in tedesco e in inglese si scrivono diversi dall'italiano. */
+  { const cv = T.coverage(S); T.A.ui.period = "custom"; T.A.ui.from = cv.from; T.A.ui.to = cv.to; }
   T.A.setLanguage("de"); T.A.go("spese"); await wait(800);
-  ok(/Okt|Sep/.test(txt($("view"))) && /\d{2}\.\d{2}\.2026/.test(txt($("view"))), "de: mesi e date in tedesco");
+  ok(/Jan|Mär|Mai|Jun|Jul|Aug|Sep|Okt|Dez/.test(txt($("view"))) && /\d{2}\.\d{2}\.\d{4}/.test(txt($("view"))), "de: mesi e date in tedesco");
   T.A.setLanguage("en"); T.A.go("spese"); await wait(800);
-  ok(/Oct|Sep/.test(txt($("view"))) && /\d{2}\/\d{2}\/2026/.test(txt($("view"))), "en: mesi e date in inglese");
-  T.A.setLanguage("it");
+  ok(/Jan|May|Jun|Jul|Aug|Sep|Oct|Dec/.test(txt($("view"))) && /\d{2}\/\d{2}\/\d{4}/.test(txt($("view"))), "en: mesi e date in inglese");
+  T.A.ui.period = "anno"; T.A.setLanguage("it");
   ok(S.categories.find(c => c.id === "alimentari").name === "Alimentari", "ritorno all'italiano: nomi originali");
   /* lingua e tema al volo, in cima ad Altro */
   T.A.go("altro"); await wait(80);

@@ -24,7 +24,9 @@ for (const fmt of ["pkcs8", "pkcs1"]) {
   const req = (path, body, o) => new Request("https://ponte.example.workers.dev" + path, Object.assign({ method: "POST", headers: { Origin: ORIGIN, Authorization: "Bearer " + TOKEN, "Content-Type": "application/json", "CF-Connecting-IP": "1.2.3.4" }, body: JSON.stringify(body || {}) }, o || {}));
   calls.length = 0;
   let r = await worker.fetch(new Request("https://p/", { method: "GET" }), env); let d = await r.json();
-  ok(d.ok && d.missing.length === 0, fmt + ": stato del ponte senza segreti esposti");
+  ok(!d.ok && d.missing.join() === "FAMIGLIA" && d.version === "2.0.1" && d.bank === true && d.private === true && !JSON.stringify(d).includes(TOKEN), fmt + ": stato del servizio senza segreti esposti (manca solo lo spazio dati)");
+  r = await worker.fetch(new Request("https://p/check", { method: "GET" }), env); d = await r.json();
+  ok(r.status === 405 && d.error === "method_not_allowed", fmt + ": indirizzo aperto dal browser (GET) rifiutato con 405");
   r = await worker.fetch(new Request("https://p/check", { method: "OPTIONS", headers: { Origin: ORIGIN } }), env);
   ok(r.status === 204 && r.headers.get("Access-Control-Allow-Origin") === ORIGIN, fmt + ": CORS preflight");
   r = await worker.fetch(req("/check", {}, { headers: { Origin: ORIGIN, Authorization: "Bearer sbagliato" } }), env);
@@ -72,8 +74,12 @@ for (const fmt of ["pkcs8", "pkcs1"]) {
   const env = Object.assign({ FAMIGLIA: KV }, base), FID = "Ab3_-".repeat(5) + "xyz", DATA = "v1.g.aaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbb";
   r = await worker.fetch(new Request("https://p/", { method: "GET" }), env); let d = await r.json();
   ok(d.family === true && !JSON.stringify(d).includes(TOKEN), "famiglia: stato del ponte indica lo spazio pronto");
+  r = await worker.fetch(new Request("https://ponte.example.workers.dev/family", { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ op: "get", fid: FID }) }), env);
+  ok(r.status === 404 && (await r.json()).error === "family_not_found", "famiglia: funzione per tutti, senza codice di accesso");
   r = await worker.fetch(req({ op: "get", fid: FID }, "x".repeat(40)), env);
-  ok(r.status === 401, "famiglia: senza codice di accesso rifiutata");
+  ok(r.status === 404, "famiglia: un codice di accesso sbagliato non conta (app di versioni precedenti)");
+  r = await worker.fetch(new Request("https://ponte.example.workers.dev/family", { method: "POST", headers: { Origin: "https://altro.sito", "Content-Type": "application/json" }, body: JSON.stringify({ op: "get", fid: FID }) }), env);
+  ok(r.status === 403, "famiglia: solo dall'indirizzo dell'app");
   r = await worker.fetch(req({ op: "get", fid: "../x" }), env);
   ok(r.status === 400, "famiglia: identificativo non valido rifiutato");
   r = await worker.fetch(req({ op: "get", fid: FID }), env);
@@ -111,6 +117,9 @@ for (const fmt of ["pkcs8", "pkcs1"]) {
       return X("<FlexStatementResponse timestamp='x'><Status>Success</Status><ReferenceCode>9876543210</ReferenceCode><Url>" + (mode === "evil" ? "https://evil.example.com/steal" : "https://gdcdyn.interactivebrokers.com/Universal/servlet/FlexStatementService.GetStatement") + "</Url></FlexStatementResponse>");
     }
     if (/GetStatement/.test(u.pathname)) {
+      if (mode === "blocked" && u.hostname === "gdcdyn.interactivebrokers.com") return new Response("<html>Forbidden</html>", { status: 403 });
+      if (mode === "ua" && opt.headers["User-Agent"] !== "Java/1.8") return new Response("<html>Forbidden</html>", { status: 403 });
+      if (mode === "down") return new Response("error code: 530", { status: 530 });
       if (mode === "slow" || pending-- > 0) return X("<FlexStatementResponse timestamp='x'><Status>Warn</Status><ErrorCode>1019</ErrorCode><ErrorMessage>Statement generation in progress. Please try again shortly.</ErrorMessage></FlexStatementResponse>");
       return X(XML);
     }
@@ -122,7 +131,7 @@ for (const fmt of ["pkcs8", "pkcs1"]) {
   r = await worker.fetch(req({ op: "status" }), env); d = await r.json();
   ok(d.configured === true && ib.length === 0, "ibkr: stato senza chiamare Interactive Brokers");
   r = await worker.fetch(new Request("https://p/", { method: "GET" }), env); d = await r.json();
-  ok(d.ibkr === true && d.version === "1.2.0" && !JSON.stringify(d).includes(IBT), "ibkr: stato del ponte senza esporre il token");
+  ok(d.ibkr === true && d.version === "2.0.1" && !JSON.stringify(d).includes(IBT), "ibkr: stato del ponte senza esporre il token");
   ib = []; pending = 1;
   r = await worker.fetch(req({}), env); d = await r.json();
   const send = ib[0], gets = ib.filter(x => /GetStatement/.test(x.u.pathname));
@@ -137,8 +146,81 @@ for (const fmt of ["pkcs8", "pkcs1"]) {
   ok(r.status === 502 && d.error === "ibkr_error" && d.code === "1012", "ibkr: token scaduto riportato con il codice");
   ib = []; mode = "slow"; r = await worker.fetch(req({}), env); d = await r.json();
   ok(r.status === 504 && d.error === "ibkr_pending" && ib.length <= 7, "ibkr: rinuncia dopo pochi tentativi (" + ib.length + " richieste, limite 10 al minuto)");
+  ib = []; mode = "blocked"; pending = 0; r = await worker.fetch(req({}), env); d = await r.json();
+  let gs = ib.filter(x => /GetStatement/.test(x.u.pathname));
+  ok(r.status === 200 && /<FlexQueryResponse/.test(d.xml) && gs.length === 2 && gs[1].u.hostname === "ndcdyn.interactivebrokers.com", "ibkr 2.0.1: server del report bloccato (403), scarica dall'indirizzo standard");
+  ib = []; mode = "ua"; r = await worker.fetch(req({}), env); d = await r.json();
+  gs = ib.filter(x => /GetStatement/.test(x.u.pathname));
+  ok(r.status === 200 && gs.length === 3 && gs[2].opt.headers["User-Agent"] === "Java/1.8", "ibkr 2.0.1: se serve usa il User-Agent documentato da IBKR");
+  ib = []; mode = "down"; r = await worker.fetch(req({}), env); d = await r.json();
+  ok(r.status === 502 && d.error === "ibkr_error" && d.code === "530" && /GetStatement ndcdyn/.test(d.message) && ib.length <= 7 && !JSON.stringify(d).includes(IBT), "ibkr 2.0.1: IBKR irraggiungibile, errore chiaro dopo " + ib.length + " richieste");
+  mode = "ok";
   r = await worker.fetch(req({}), Object.assign({}, env, { IBKR_QUERY_ID: "abc" })); d = await r.json();
   ok(r.status === 400 && d.error === "ibkr_bad_query", "ibkr: Query ID non valido rifiutato");
+}
+/* 2.0: copia di sicurezza per tutti (nessun codice di accesso), funzioni personali solo con APP_TOKEN */
+{
+  const mem = new Map(), puts = [];
+  const KV = { get: async (k, t) => mem.has(k) ? (t === "json" ? JSON.parse(mem.get(k)) : mem.get(k)) : null, put: async (k, v, o) => { puts.push({ k, o }); mem.set(k, v); }, delete: async k => { mem.delete(k); } };
+  const env = { ALLOWED_ORIGIN: ORIGIN, FAMIGLIA: KV };
+  const post = (path, body, headers) => worker.fetch(new Request("https://ponte.example.workers.dev" + path, { method: "POST", headers: Object.assign({ Origin: ORIGIN, "Content-Type": "application/json" }, headers || {}), body: JSON.stringify(body || {}) }), env);
+  let r = await worker.fetch(new Request("https://p/", { method: "GET" }), env), d = await r.json();
+  ok(d.ok && d.backup && !d.bank && !d.private && d.missing.length === 0, "servizio per tutti: pronto con ALLOWED_ORIGIN e spazio dati, senza Enable Banking");
+  r = await post("/v1/ping"); d = await r.json();
+  ok(r.status === 200 && d.ok && d.version === "2.0.1" && d.backup, "servizio: verifica dall'app senza codice di accesso");
+  r = await post("/check");
+  ok(r.status === 401, "servizio: le funzioni personali restano chiuse senza APP_TOKEN");
+  r = await post("/v1/private", {}, { Authorization: "Bearer " + "z".repeat(40) });
+  ok(r.status === 401, "servizio: con APP_TOKEN non impostato nessun codice apre le funzioni personali");
+  const ID = "a".repeat(64), WK = "b".repeat(64), DATA = "v1.g.aaaaaaaaaaaaaaaa." + "c".repeat(400);
+  r = await post("/v1/backup", { op: "get", id: ID, wk: WK });
+  ok(r.status === 404 && (await r.json()).error === "backup_not_found", "copia: inesistente");
+  r = await post("/v1/backup", { op: "put", id: "../x", wk: WK, data: DATA });
+  ok(r.status === 400, "copia: identificativo non valido rifiutato");
+  r = await post("/v1/backup", { op: "put", id: ID, wk: WK, data: "testo in chiaro" });
+  ok(r.status === 400, "copia: rifiuta dati non cifrati");
+  r = await post("/v1/backup", { op: "put", id: ID, wk: WK, data: DATA }); d = await r.json();
+  const rec = JSON.parse(mem.get("bk:" + ID));
+  ok(r.status === 200 && d.ok && d.size === DATA.length && rec.data === DATA && !mem.get("bk:" + ID).includes(WK) && /^[0-9a-f]{64}$/.test(rec.wh), "copia: salvata, la chiave di scrittura non e' conservata (solo l'impronta)");
+  ok(puts[puts.length - 1].o && puts[puts.length - 1].o.expirationTtl === 400 * 86400, "copia: scade se non viene rinnovata per 400 giorni");
+  r = await post("/v1/backup", { op: "get", id: ID, wk: WK }); d = await r.json();
+  ok(r.status === 200 && d.data === DATA && d.prev === null && d.at, "copia: lettura con la chiave giusta");
+  r = await post("/v1/backup", { op: "get", id: ID, wk: "d".repeat(64) });
+  ok(r.status === 403, "copia: chiave sbagliata, niente lettura");
+  r = await post("/v1/backup", { op: "put", id: ID, wk: "d".repeat(64), data: DATA });
+  ok(r.status === 403 && JSON.parse(mem.get("bk:" + ID)).data === DATA, "copia: chiave sbagliata, niente sovrascrittura");
+  r = await post("/v1/backup", { op: "delete", id: ID, wk: "d".repeat(64) });
+  ok(r.status === 403 && mem.has("bk:" + ID), "copia: chiave sbagliata, niente cancellazione");
+  r = await post("/v1/backup", { op: "put", id: ID, wk: WK, data: DATA + "e" });
+  ok(r.status === 200 && !mem.has("bk:" + ID + ":prev"), "copia: aggiornata nello stesso giorno senza tenere la precedente");
+  r = await post("/v1/backup", { op: "put", id: ID, wk: WK, data: "v1.g.aaaaaaaaaaaaaaaa.ffff" });
+  ok(r.status === 200 && JSON.parse(mem.get("bk:" + ID + ":prev")).data === DATA + "e", "copia: molto piu' piccola della precedente, la precedente resta da parte");
+  r = await post("/v1/backup", { op: "info", id: ID, wk: WK }); d = await r.json();
+  ok(r.status === 200 && !d.data && d.size === "v1.g.aaaaaaaaaaaaaaaa.ffff".length && d.prev && d.prev.size === DATA.length + 1, "copia: informazioni senza scaricare i dati");
+  r = await post("/v1/backup", { op: "get", id: ID, wk: WK, which: "prev" }); d = await r.json();
+  ok(r.status === 200 && d.data === DATA + "e" && d.prev === null, "copia: si puo' riprendere quella precedente");
+  /* copia di una settimana fa: diventa la precedente */
+  const old = JSON.parse(mem.get("bk:" + ID)); old.at = new Date(Date.now() - 8 * 864e5).toISOString(); mem.set("bk:" + ID, JSON.stringify(old));
+  r = await post("/v1/backup", { op: "put", id: ID, wk: WK, data: "v1.g.aaaaaaaaaaaaaaaa.gggg" });
+  ok(r.status === 200 && JSON.parse(mem.get("bk:" + ID + ":prev")).data === "v1.g.aaaaaaaaaaaaaaaa.ffff", "copia: quella di piu' di 7 giorni fa resta come precedente");
+  r = await post("/v1/backup", { op: "delete", id: ID, wk: WK });
+  ok(r.status === 200 && !mem.has("bk:" + ID) && !mem.has("bk:" + ID + ":prev"), "copia: cancellata con la chiave giusta (anche la precedente)");
+  r = await worker.fetch(new Request("https://ponte.example.workers.dev/v1/backup", { method: "POST", headers: { Origin: "https://altro.sito", "Content-Type": "application/json" }, body: JSON.stringify({ op: "get", id: ID, wk: WK }) }), env);
+  ok(r.status === 403, "copia: solo dall'indirizzo dell'app");
+  r = await worker.fetch(new Request("https://ponte.example.workers.dev/v1/backup", { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json", "Content-Length": String(20 * 1024 * 1024) }, body: "{}" }), env);
+  ok(r.status === 413, "copia: richieste troppo grandi rifiutate");
+  r = await worker.fetch(new Request("https://p/v1/backup", { method: "POST", headers: { Origin: ORIGIN }, body: JSON.stringify({ op: "get", id: ID, wk: WK }) }), { ALLOWED_ORIGIN: ORIGIN });
+  ok(r.status === 501 && (await r.json()).error === "storage_missing", "copia: spazio dati mancante segnalato");
+  /* limite per indirizzo IP */
+  let last = 0;
+  for (let i = 0; i < 45; i++) { const x = await worker.fetch(new Request("https://p/v1/backup", { method: "POST", headers: { Origin: ORIGIN, "CF-Connecting-IP": "9.9.9.9" }, body: JSON.stringify({ op: "put", id: "f".repeat(64), wk: WK, data: DATA }) }), env); last = x.status; }
+  ok(last === 429, "copia: troppe scritture dallo stesso indirizzo IP fermate (429)");
+  /* nuove copie dallo stesso indirizzo: al massimo 10 all'ora */
+  const made = [];
+  for (let i = 0; i < 12; i++) { const x = await worker.fetch(new Request("https://p/v1/backup", { method: "POST", headers: { Origin: ORIGIN, "CF-Connecting-IP": "8.8.8.8" }, body: JSON.stringify({ op: "put", id: (i + 10).toString(16).padStart(64, "0"), wk: WK, data: DATA }) }), env); made.push(x.status); }
+  ok(made.filter(x => x === 200).length === 10 && made[11] === 429, "copia: al massimo 10 copie nuove all'ora dallo stesso indirizzo IP");
+  r = await post("/v1/backup", { op: "put", id: "e".repeat(64), wk: WK, data: "v1.g.aaaa." + "x".repeat(5000001) });
+  ok(r.status === 400, "copia: oltre 5 MB rifiutata");
 }
 console.log(fails ? fails + " test falliti" : "Tutti i test del ponte passati");
 process.exitCode = fails ? 1 : 0;

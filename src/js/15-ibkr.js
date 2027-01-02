@@ -1,5 +1,5 @@
 /* myFinances on FIRE · Interactive Brokers: lettura del report Flex (sola lettura) e portafoglio
-   Il ponte scarica il report con il token che resta su Cloudflare; qui si legge l'XML e si tiene una sintesi. */
+   Il servizio myFinances scarica il report con il token che resta su Cloudflare; qui si legge l'XML e si tiene una sintesi. */
 "use strict";
 (function () {
 /* lettura semplice dell'XML Flex: elementi con attributi, senza librerie */
@@ -109,9 +109,9 @@ T.parseFlex = (xml, today) => {
 /* errori di Interactive Brokers in parole semplici */
 T.ibkrErrorText = (code, msg) => {
   code = String(code || "");
-  if (code === "1012") return T.tr("Il token di Interactive Brokers e' scaduto: generane uno nuovo (Flex Web Service) e aggiornalo nel ponte come IBKR_TOKEN.");
-  if (code === "1015") return T.tr("Il token di Interactive Brokers non e' valido: ricopialo nel ponte come IBKR_TOKEN.");
-  if (code === "1014") return T.tr("Il numero della Flex Query non e' valido: controlla IBKR_QUERY_ID nel ponte (deve essere una Activity Flex Query).");
+  if (code === "1012") return T.tr("Il token di Interactive Brokers e' scaduto: generane uno nuovo (Flex Web Service) e aggiornalo nel servizio (Worker su Cloudflare) come IBKR_TOKEN.");
+  if (code === "1015") return T.tr("Il token di Interactive Brokers non e' valido: ricopialo nel servizio (Worker su Cloudflare) come IBKR_TOKEN.");
+  if (code === "1014") return T.tr("Il numero della Flex Query non e' valido: controlla IBKR_QUERY_ID nel servizio (deve essere una Activity Flex Query).");
   if (code === "1013") return T.tr("Il token e' limitato a un indirizzo IP: generane uno nuovo lasciando vuoto il campo IP.");
   if (code === "1011") return T.tr("Il Flex Web Service non e' attivo: attivalo in Interactive Brokers (Flex Web Service Configuration).");
   if (code === "1018" || code === "1025") return T.tr("Troppe richieste a Interactive Brokers: riprova tra qualche minuto.");
@@ -156,17 +156,16 @@ T.pfMerge = (old, rep) => {
   return T.pfSeal(P);
 };
 
-/* scarica dal ponte, legge e salva; aggiorna il patrimonio del FIRE se collegato */
+/* scarica dal servizio, legge e salva; aggiorna il patrimonio del FIRE se collegato */
 T.ibkrSync = async st => {
-  if (!st.bank || !st.bank.url || !st.bank.token) throw new Error(T.tr("Il ponte non e' configurato: inseriscilo prima in Collegamento automatico."));
+  if (!T.privateAccess(st)) throw new Error(T.tr("Serve il codice di accesso personale: inseriscilo in Altro > Impostazioni avanzate."));
   let d;
   try { d = await T.bankCall(st, "/ibkr", {}); }
   catch (e) {
     const x = e.data || {};
-    if (x.error === "ibkr_not_configured") throw new Error(T.tr("Nel ponte mancano IBKR_TOKEN e IBKR_QUERY_ID (vedi la guida)."));
+    if (x.error === "ibkr_not_configured") throw new Error(T.tr("Nel servizio mancano IBKR_TOKEN e IBKR_QUERY_ID (vedi la guida)."));
     if (x.error === "ibkr_error") throw new Error(T.ibkrErrorText(x.code, x.message));
     if (x.error === "ibkr_pending") throw new Error(T.ibkrErrorText("1019"));
-    if (x.error === "not_found") throw new Error(T.tr("Il ponte e' di una versione precedente: in Cloudflare incolla il nuovo ponte/worker.js (versione 1.2.0) e premi Deploy."));
     throw e;
   }
   const rep = T.parseFlex(d && d.xml);

@@ -9,8 +9,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms || 60));
   const worker = (await import(require("url").pathToFileURL(path.resolve(__dirname, "../ponte/worker.js")).href)).default;
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, publicKeyEncoding: { type: "spki", format: "pem" }, privateKeyEncoding: { type: "pkcs8", format: "pem" } });
   const ORIGIN = "https://utente.github.io", APP = ORIGIN + "/myFinancesOnFire/", BRIDGE = "https://myfinances-ponte.utente.workers.dev", TOKEN = "k".repeat(43);
-  const kv = new Map(), writes = { n: 0 };
-  const KV = { get: async (k, t) => kv.has(k) ? (t === "json" ? JSON.parse(kv.get(k)) : kv.get(k)) : null, put: async (k, v) => { writes.n++; kv.set(k, v); }, delete: async k => { kv.delete(k); } };
+  const kv = new Map(), writes = { n: 0, bk: 0 };
+  const KV = { get: async (k, t) => kv.has(k) ? (t === "json" ? JSON.parse(kv.get(k)) : kv.get(k)) : null, put: async (k, v) => { if (k.startsWith("bk:")) writes.bk++; else writes.n++; kv.set(k, v); }, delete: async k => { kv.delete(k); } };
+  /* nello spazio dati ci sono anche le copie di sicurezza (bk:): qui si contano solo le famiglie */
+  const fams = () => [...kv.keys()].filter(k => k.startsWith("fam:")).length;
   const env = { EB_APP_ID: "11111111-2222-3333-4444-555555555555", EB_PRIVATE_KEY: privateKey, APP_TOKEN: TOKEN, ALLOWED_ORIGIN: ORIGIN, REDIRECT_URL: APP, FAMIGLIA: KV };
   const SID = "497f6eca-6276-4993-bfeb-53cbbbba6f08", U1 = "07cc67f4-45d6-494b-adac-09b5cbc7e2b5";
   const EB_TX = [], eb = { A: 0, B: 0, deleted: 0 };
@@ -23,7 +25,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms || 60));
     if (u.pathname === "/sessions/" + SID && opt.method === "DELETE") { eb.deleted++; return J({}); }
     return new Response("{}", { status: 404 });
   };
-  const html = fs.readFileSync(htmlPath, "utf8"), js = html.split("<script>")[1].split("</script>")[0];
+  const html = fs.readFileSync(htmlPath, "utf8"), js = html.split("<script>")[1].split("</script>")[0].replace(/T\.SERVICE_URL = "[^"]*";/, 'T.SERVICE_URL = "";') /* i test non usano mai il servizio vero di servizio.json */;
 
   function phone(label, hash) {
     delete require.cache[require.resolve("./dom-stub.js")];
@@ -70,7 +72,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms || 60));
   const nm = M.input("Il tuo nome"); nm.value = "Marco"; nm.dispatch("input");
   M.btn("Crea la famiglia").click(); await wait(600);
   const S = M.A.S;
-  ok(S.family && S.family.role === "master" && kv.size === 1, "Marco: famiglia creata, una copia nel ponte");
+  ok(S.family && S.family.role === "master" && fams() === 1, "Marco: famiglia creata, una copia nel servizio");
   const stored = [...kv.values()][0];
   const sample = S.txs.filter(t => t.flow === "spesa").slice(0, 30).map(t => t.desc).filter(d => d.length > 4);
   ok(!sample.some(d => stored.includes(d)) && !stored.includes(String(S.profile.incomeMonthly || "xx")) && /"data":"v1\.g\./.test(stored), "la copia nel ponte e' cifrata (nessun esercente o importo leggibile)");
@@ -143,7 +145,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms || 60));
   /* --- chiave nuova: Debora deve inquadrare il nuovo QR --- */
   M.A.go("altro", "famiglia"); await wait(50);
   await M.T.famRekey(S); await M.T.save(S, true);
-  ok(kv.size === 1 && !kv.has("fam:" + DS().family.id), "chiave cambiata: la vecchia copia e' stata cancellata");
+  ok(fams() === 1 && !kv.has("fam:" + DS().family.id), "chiave cambiata: la vecchia copia e' stata cancellata");
   await sync(D); D.A.go("home"); await wait(1500);
   ok(DS().family.gone && /La famiglia non e' piu' raggiungibile/.test(D.txt(D.$("view"))), "Debora: avviso che serve un QR nuovo");
   D.A.go("altro", "famiglia"); await wait(50);
@@ -154,13 +156,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms || 60));
   M.A.go("altro"); await wait(50);
   ok(/Ricomincia da zero/.test(M.txt(M.$("view"))) && !/Cancella tutti i dati/.test(M.txt(M.$("view"))), "Altro: voce Ricomincia da zero");
   [...M.$("view").querySelectorAll("div.li.tap")].find(x => M.txt(x).startsWith("Ricomincia da zero")).dispatch("click"); await wait(80);
-  ok(/Scarica prima un backup/.test(M.txt(M.$("sheetBody"))) && /Tieni il ponte e il collegamento Revolut/.test(M.txt(M.$("sheetBody"))) && /famiglia viene sciolta/.test(M.txt(M.$("sheetBody"))), "foglio di reset: backup, scelta sul collegamento, avviso famiglia");
+  ok(/Scarica prima un backup/.test(M.txt(M.$("sheetBody"))) && /Tieni il codice di accesso e il collegamento Revolut/.test(M.txt(M.$("sheetBody"))) && /famiglia viene sciolta/.test(M.txt(M.$("sheetBody"))), "foglio di reset: backup, scelta sul collegamento, avviso famiglia");
   M.btn("Ricomincia").click(); await wait(80);
   ok(/Sei sicuro/.test(M.txt(M.$("sheetBody"))), "doppia conferma");
   M.btn("cancella tutto").click(); await wait(600);
   const R = M.A.S;
   ok(R.txs.length === 0 && R.categories.length > 0 && !R.family && /Benvenuto/.test(M.txt(M.$("view"))), "reset: dati cancellati, si riparte dalla configurazione iniziale");
-  ok(R.bank.url === BRIDGE && R.bank.token === TOKEN && R.bank.session === SID && kv.size === 0 && !M.store["myfinances-on-fire:famBase"], "reset: ponte e Revolut tenuti, famiglia sciolta, base cancellata");
+  ok(R.bank.url === BRIDGE && R.bank.token === TOKEN && R.bank.session === SID && fams() === 0 && !M.store["myfinances-on-fire:famBase"], "reset: codice di accesso e Revolut tenuti, famiglia sciolta, base cancellata");
   /* reset senza tenere il collegamento: consenso revocato */
   R.profile.onboarded = true; await M.T.save(R, true);
   const del0 = eb.deleted;

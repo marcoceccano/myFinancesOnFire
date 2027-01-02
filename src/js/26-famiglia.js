@@ -52,11 +52,14 @@ A.joinFlow = p => {
     go.disabled = true; T.clear(msg); msg.appendChild(h("div.row", { style: { marginBlockStart: "10px" } }, h("span.spinner"), h("span.muted", T.tr("Scarico i dati della famiglia..."))));
     try {
       const ns = await T.famJoin(p, st.name || T.tr("Telefono"), T.LANG);
+      /* la copia di sicurezza resta quella di questo telefono: d'ora in poi contiene i dati della famiglia */
+      ns.cloud = S.cloud ? Object.assign({}, S.cloud, { print: null }) : null;
       A.S = ns; A.fire.key = ""; A.ui.week = null;
       await T.save(ns, true);
       T.closeSheet(); T.toast(T.tr("Ora sei nella famiglia di {n}", { n: p.name || "" }));
       A.go("home", null, true);
       A.famSync(true).then(() => A.autoSync());
+      if (A.cloudSoon) A.cloudSoon(20000, true);
     } catch (e) { go.disabled = false; T.clear(msg); msg.appendChild(h("div.note.warn", { style: { marginBlockStart: "10px" } }, e.message)); }
   } }, T.tr("Entra nella famiglia"));
   T.sheet(T.tr("Entra nella famiglia"), body, [h("button.btn", { type: "button", onclick: () => T.closeSheet() }, T.tr("Annulla")), go]);
@@ -94,13 +97,12 @@ A.renderFamiglia = card => {
       h("button.btn", { type: "button", onclick: () => { const p = T.famParse(val); if (!p) T.toast(T.tr("Il collegamento non e' valido")); else A.joinFlow(p); } }, T.tr("Entra"))));
   };
   if (!F) {
-    card.appendChild(h("p.sub", T.tr("Condividi spese, categorie, budget e collegamento Revolut con un altro telefono, per esempio quello di tua moglie o di tuo marito. I dati passano dal tuo ponte gia' cifrati: senza la chiave del QR nessuno li puo' leggere, nemmeno Cloudflare.")));
+    card.appendChild(h("p.sub", T.tr("Condividi spese, categorie e budget con un altro telefono, per esempio quello di tua moglie o di tuo marito. I dati passano dal servizio myFinances gia' cifrati: senza la chiave del QR nessuno li puo' leggere, nemmeno chi gestisce il servizio.")));
     [T.tr("Spese, categorie, regole, budget e costi fissi: li modificate tutti e due."),
      T.tr("FIRE e reddito: li gestisci tu, gli altri li vedono."),
-     T.tr("Revolut: i movimenti li scarica un telefono alla volta e arrivano anche sull'altro.")].forEach(t => card.appendChild(h("p.small", "\u2022 " + t)));
-    if (!B.url || !B.token) {
-      card.appendChild(h("div.note.warn", T.tr("Per creare la famiglia serve il ponte: configuralo prima in Collegamento automatico.")));
-      card.appendChild(h("button.btn", { type: "button", style: { marginBlockStart: "10px" }, onclick: () => A.go("altro", "collega") }, T.tr("Apri il collegamento")));
+     T.bankConnected(S) ? T.tr("Revolut: i movimenti li scarica un telefono alla volta e arrivano anche sull'altro.") : null].filter(Boolean).forEach(t => card.appendChild(h("p.small", "\u2022 " + t)));
+    if (!T.hasService(S)) {
+      card.appendChild(h("div.note.warn", T.tr("La famiglia passa dal servizio myFinances, che non e' disponibile in questa versione dell'app.")));
     } else {
       let name = S.profile.name && !/\se\s|&/.test(S.profile.name) ? S.profile.name : "";
       const msg = h("div");
@@ -147,7 +149,7 @@ A.renderFamiglia = card => {
         try { await T.famRekey(S); await T.save(S, true); A.ui.showQr = true; T.toast(T.tr("Chiave cambiata: fai inquadrare il nuovo QR")); A.render(); } catch (e) { T.toast(e.message); }
       } }, T.tr("Cambia la chiave")),
       h("button.btn.danger", { type: "button", onclick: async () => {
-        if (!(await T.confirm(T.tr("Sciogliere la famiglia?"), T.tr("La copia condivisa viene cancellata dal ponte. Ogni telefono tiene i dati che ha, ma non si allineano piu'."), T.tr("Sciogli"), true))) return;
+        if (!(await T.confirm(T.tr("Sciogliere la famiglia?"), T.tr("La copia condivisa viene cancellata dal servizio. Ogni telefono tiene i dati che ha, ma non si allineano piu'."), T.tr("Sciogli"), true))) return;
         await T.famLeave(S); await T.save(S, true); T.toast(T.tr("Famiglia sciolta")); A.render();
       } }, T.tr("Sciogli la famiglia"))));
   } else {
@@ -161,30 +163,34 @@ A.renderFamiglia = card => {
 
 /* ---------- ricomincia da zero ---------- */
 A.resetFlow = () => {
-  const S = A.S, B = S.bank, F = S.family, member = A.isMember(), canKeep = !member && !!(B.url && B.token);
-  const st = { keep: canKeep };
+  const S = A.S, B = S.bank, F = S.family, member = A.isMember(), canKeep = !member && !!B.token;
+  const online = !!(S.cloud && S.cloud.code && S.cloud.lastAt && T.hasService(S));
+  const st = { keep: canKeep, cloud: online };
   const body = h("div",
     h("p", T.tr("Cancella da questo telefono movimenti, categorie, regole, budget, costi fissi e impostazioni del FIRE, e riparte dalla configurazione iniziale.")),
     h("button.btn.block", { type: "button", onclick: () => A.exportBackup() }, T.tr("Scarica prima un backup")),
     canKeep ? h("label.row", { style: { gap: "10px", marginBlockStart: "12px", alignItems: "flex-start" } }, h("input", { type: "checkbox", checked: true, onchange: e => st.keep = e.target.checked }),
-      h("span", h("b", T.tr("Tieni il ponte e il collegamento Revolut")), h("div.small.muted", T.bankConnected(S) ? T.tr("Non devi reinserire nulla: i movimenti Revolut degli ultimi 90 giorni si riscaricano da soli.") : T.tr("Non devi reinserire indirizzo e codice del ponte.")))) : null,
+      h("span", h("b", T.tr("Tieni il codice di accesso e il collegamento Revolut")), h("div.small.muted", T.bankConnected(S) ? T.tr("Non devi reinserire nulla: i movimenti Revolut degli ultimi 90 giorni si riscaricano da soli.") : T.tr("Non devi reinserire il codice di accesso personale.")))) : null,
+    online ? h("label.row", { style: { gap: "10px", marginBlockStart: "12px", alignItems: "flex-start" } }, h("input", { type: "checkbox", checked: true, onchange: e => st.cloud = e.target.checked }),
+      h("span", h("b", T.tr("Cancella anche la copia di sicurezza online")), h("div.small.muted", T.tr("Se la tieni, la ritrovi con il codice di recupero attuale (Ritrova i miei dati).")))) : null,
     F && !member ? h("div.note.warn", { style: { marginBlockStart: "12px" } }, T.tr("La famiglia viene sciolta: gli altri telefoni tengono la loro copia ma non ricevono piu' aggiornamenti.")) : null,
     member ? h("div.note.warn", { style: { marginBlockStart: "12px" } }, T.tr("Esci dalla famiglia di {n}: i dati condivisi restano sugli altri telefoni.", { n: A.masterName() })) : null);
   T.sheet(T.tr("Ricomincia da zero"), body, [h("button.btn", { type: "button", onclick: () => T.closeSheet() }, T.tr("Annulla")),
     h("button.btn.danger", { type: "button", onclick: async () => {
       if (!(await T.confirm(T.tr("Sei sicuro?"), T.tr("Tutti i dati di questo telefono vengono cancellati. Non si puo' annullare."), T.tr("Si', cancella tutto"), true))) return;
-      await A.doReset(st.keep);
+      await A.doReset(st.keep, st.cloud);
     } }, T.tr("Ricomincia"))]);
 };
-A.doReset = async keep => {
+A.doReset = async (keep, dropCloud) => {
   const S = A.S, B = S.bank, F = S.family, member = A.isMember();
-  clearTimeout(A._famT);
+  clearTimeout(A._famT); clearTimeout(A._cloudT);
+  if (dropCloud && S.cloud && S.cloud.code) { try { await T.cloudDelete(S, S.cloud.code); } catch (e) { } }
   if (F) { try { await T.famLeave(S); } catch (e) { } }
   if (!keep && !member && B.session) { try { await T.bankCall(S, "/disconnect", { session_id: B.session }); } catch (e) { } }
   const kept = keep && !member ? { url: B.url, token: B.token, country: B.country, aspsp: B.aspsp, session: B.session, validUntil: B.validUntil, accounts: B.accounts, auto: B.auto } : null;
   await T.storage.wipe(); A.clearTheme();
   const ns = T.newState();
-  if (kept && kept.url) Object.assign(ns.bank, kept);
+  if (kept && (kept.token || kept.url)) Object.assign(ns.bank, kept);
   A.S = ns; A.fire.key = ""; A.fire.base = null; A.wiz.step = 0;
   A.ui = { months: null, cat: null, q: "", page: 0, flow: "spesa", week: null, dayMonth: null };
   await T.save(ns, true);

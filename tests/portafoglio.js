@@ -21,7 +21,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms || 60));
     }
     throw new Error("rete non disponibile nei test: " + url);
   };
-  const html = fs.readFileSync(htmlPath, "utf8"), js = html.split("<script>")[1].split("</script>")[0];
+  const html = fs.readFileSync(htmlPath, "utf8"), js = html.split("<script>")[1].split("</script>")[0].replace(/T\.SERVICE_URL = "[^"]*";/, 'T.SERVICE_URL = "";') /* i test non usano mai il servizio vero di servizio.json */;
   const stub = require("./dom-stub.js");
   const loc = { protocol: "https:", hostname: "utente.github.io", origin: ORIGIN, pathname: "/myFinancesOnFire/", search: "", hash: "", href: APP };
   const store = {};

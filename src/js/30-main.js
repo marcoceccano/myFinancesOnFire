@@ -19,6 +19,7 @@ async function start() {
     try { const s = await T.load(); if (s && s.meta.lastSaved && (!A.S.meta.lastSaved || s.meta.lastSaved > A.S.meta.lastSaved)) { A.S = s; A.fire.key = ""; A.render(); } } catch (e) { }
     /* famiglia: prima si allinea (cosi' si sa se l'altro telefono ha gia' scaricato da Revolut), poi Revolut */
     if (A.inFamily()) A.famSync(true).then(() => { A.autoSync(); A.pfAutoSync(); }); else { A.autoSync(); A.pfAutoSync(); }
+    A.cloudAuto();
   });
   T.$("sheet").addEventListener("click", e => { if (e.target === T.$("sheet")) T.closeSheet(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") T.closeSheet(); });
@@ -44,6 +45,9 @@ async function start() {
   else if (A.checkJoinLink()) { /* ingresso nella famiglia dal QR */ }
   else if (A.inFamily()) A.famSync(true).then(() => { A.autoSync(); A.pfAutoSync(); });
   else { A.autoSync(); A.pfAutoSync(); }
+  /* 1.11: copia di sicurezza automatica e memoria protetta dalla pulizia del browser */
+  A.cloudStart();
+  if (A.S.profile.onboarded) T.storage.persist();
   /* con l'app aperta, ogni 3 minuti guarda se ci sono modifiche dagli altri telefoni */
   const iv = setInterval(() => { if (A.inFamily() && document.visibilityState === "visible") A.famSync(true); }, 180000);
   if (iv && iv.unref) iv.unref();

@@ -3,13 +3,21 @@
 ## Panorama
 
 ```
-Telefono (PWA, IndexedDB)  ──HTTPS + APP_TOKEN──>  Ponte personale (Cloudflare Worker)
-                                                     ├─> Enable Banking API ──> Revolut (open banking, sola lettura)
-                                                     ├─> Workers KV "FAMIGLIA" (copia cifrata della famiglia)
-                                                     └─> Interactive Brokers Flex Web Service (report XML)
+Telefono (PWA, IndexedDB)  ──HTTPS──>  Servizio myFinances (Cloudflare Worker, 2.0.0, uno per tutti)
+   per tutti, senza codice:            ├─> Workers KV "FAMIGLIA": bk:<id> copie di sicurezza, fam:<id> famiglie (tutto cifrato)
+   con APP_TOKEN (solo Marco):         ├─> Enable Banking API ──> Revolut (open banking, sola lettura)
+                                       └─> Interactive Brokers Flex Web Service (report XML)
 ```
 
-Il ponte serve a tre cose: tenere i segreti fuori dall'app pubblica, firmare le richieste a Enable Banking e superare il CORS. Il ponte non salva movimenti né report. Vedi `ponte/worker.js` e PROGETTO.md.
+Il servizio serve a: custodire copie cifrate sul telefono (copia di sicurezza e famiglia), tenere i segreti fuori dall'app pubblica, firmare le richieste a Enable Banking e superare il CORS. Non salva movimenti né report. Vedi `ponte/worker.js`, `GUIDA-SERVIZIO.md` e PROGETTO.md.
+
+## Servizio myFinances 2.0.0 (dalla 1.11)
+
+- **Indirizzo nell'app.** `servizio.json` (radice del repository) → `build.py` → `T.SERVICE_URL`. Dalla 1.11.1 contiene l'indirizzo di Marco (`https://myfinances-bridge.marco-ceccano.workers.dev`). Se vuoto (copia del progetto senza servizio), l'app usa l'indirizzo salvato sul telefono (`bank.url`, Impostazioni avanzate); un `bank.url` uguale a quello dell'app si toglie all'avvio (`T.migrate`). `T.normUrl` aggiunge `https://` (causa del 405 del 24.12: senza schema la richiesta andava a GitHub Pages).
+- **Rotte per tutti** (solo `ALLOWED_ORIGIN`, limite per IP in memoria): `POST /v1/backup` (`op` put, get, info, delete; `which: "prev"`), `POST /family`, `POST /v1/ping`. `GET /` dice versione e cosa manca.
+- **Rotte personali** (`Authorization: Bearer APP_TOKEN`): `/v1/private`, `/check`, `/banks`, `/connect`, `/session`, `/status`, `/transactions`, `/disconnect`, `/ibkr`.
+- **Copia di sicurezza.** Dal codice (22 caratteri + 2 di controllo) con HKDF-SHA256 e sale `myfinances-backup-v1`: `id` (64 hex), `wk` chiave di scrittura (64 hex, il servizio tiene `sha256(wk)`), chiave AES-GCM 256 (dato associato: `id`). Formato `v1.g.<iv>.<dati>` come la famiglia. Copia precedente `bk:<id>:prev` se la nuova è sotto il 60% o la vecchia ha più di 7 giorni. Scadenza 400 giorni (`expirationTtl`), anche per le famiglie. Massimo 5 MB per copia o famiglia; al massimo 10 copie o famiglie nuove all'ora per indirizzo IP.
+- **Copia automatica nell'app** (`28-copia.js`): 15 secondi dopo l'avvio e ogni 30 minuti controlla; al massimo una al giorno (10 minuti dopo import, ripristino, ingresso in famiglia); impronta SHA-256 dello stato senza date di salvataggio: se uguale non rimanda nulla (ma almeno una volta al mese, per la scadenza). Mai con i dati di esempio. Dopo un errore riprova ogni ora.
 
 ## Stato della configurazione di Marco (al 9 novembre 2026)
 

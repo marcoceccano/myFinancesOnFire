@@ -4,7 +4,7 @@
 "use strict";
 const fs = require("fs"), vm = require("vm");
 const html = fs.readFileSync(process.argv[2] || "docs/index.html", "utf8");
-const js = html.split("<script>")[1].split("</script>")[0];
+const js = html.split("<script>")[1].split("</script>")[0].replace(/T\.SERVICE_URL = "[^"]*";/, 'T.SERVICE_URL = "";') /* i test non usano mai il servizio vero di servizio.json */;
 const qrSrc = js.slice(js.indexOf("/* myFinances on FIRE · codice QR"), js.indexOf("T.qrSvg ="));
 const ctx = { T: {}, TextEncoder, Math, Array, Error, String };
 vm.createContext(ctx); vm.runInContext(qrSrc + "\n})();", ctx);

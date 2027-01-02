@@ -38,6 +38,7 @@ A.confirmTxImport = (name, rows, source, label) => {
       S.imports = S.imports.slice(0, 50);
       if (S.profile.demo) S.profile.demo = false;
       T.closeSheet(); T.toast(res.added + T.tr(" movimenti aggiunti")); A.ui.week = null; A.changed();
+      if (A.cloudSoon) A.cloudSoon(15000, true);
     } }, fresh.length ? T.tr("Importa ") + fresh.length : T.tr("Niente di nuovo"))]);
 };
 A.mapCsv = (name, r) => {
@@ -107,8 +108,11 @@ A.restoreBackup = async f => {
   const ok = A.S.txs.length ? await T.confirm(T.tr("Ripristinare il backup?"), T.tr("Il backup contiene ") + st.txs.length + T.tr(" movimenti") + (cov ? T.tr(" dal ") + T.fmt.date(cov.from) + T.tr(" al ") + T.fmt.date(cov.to) : "") + T.tr(". I dati attuali su questo telefono verranno sostituiti.") + (A.inFamily() ? T.tr(" Anche gli altri telefoni della famiglia riceveranno questi dati.") : ""), T.tr("Ripristina"), true) : true;
   if (!ok) return;
   st.family = A.S.family || null; if (st.family) { st.bank = Object.assign(st.bank || T.bankDefaults(), { url: A.S.bank.url, token: A.S.bank.token }); }
+  /* la copia di sicurezza resta quella di questo telefono (il file non porta il codice) e si aggiorna presto */
+  st.cloud = A.S.cloud ? Object.assign({}, A.S.cloud, { print: null }) : null;
   st.profile.onboarded = true; A.S = st; await T.save(st, true); A.fire.key = ""; A.ui.week = null;
   T.toast(T.tr("Backup ripristinato")); A.go("home", null, true);
+  if (A.cloudSoon) A.cloudSoon(15000, true);
 };
 
 /* ---------- ALTRO ---------- */
@@ -124,14 +128,15 @@ A.renderAltro = main => {
     h("div.small.muted", { style: { margin: "14px 0 6px" } }, T.tr("Tema")),
     h("div.seg#themeSeg", { role: "group", "aria-label": T.tr("Tema") }, [["auto", T.tr("Automatico~tema")], ["light", T.tr("Chiaro~tema")], ["dark", T.tr("Scuro~tema")]].map(([k, l]) => h("button", { type: "button", class: k === th ? "on" : "", "aria-pressed": k === th ? "true" : "false", onclick: () => A.setTheme(k) }, l))),
     h("p.small.muted", { style: { margin: "8px 0 0" } }, th === "auto" ? T.tr("Automatico segue il tema chiaro o scuro del telefono.") : T.tr("Il tema vale solo per questo telefono."))));
+  const priv = T.privateAccess(S);
   main.appendChild(h("div.card", h("h2", T.tr("Dati")), h("div.list",
-    item(T.tr("Collegamento automatico Revolut"), T.bankConnected(S) ? (T.bankExpired(S) ? T.tr("Consenso scaduto") : T.tr("Collegato \u00b7 aggiornato ") + A.relTime(S.bank.lastSync)) : T.tr("Movimenti aggiornati da soli, in sola lettura"), () => A.go("altro", "collega"), T.bankConnected(S) ? h("span.pill" + (T.bankExpired(S) ? ".warn" : ".ok"), T.bankExpired(S) ? T.tr("Scaduto") : T.tr("Attivo")) : null),
+    item(T.tr("Copia di sicurezza"), A.cloudDesc(S), () => A.go("altro", "copia"), A.cloudPill(S)),
+    !(priv || T.bankConnected(S)) ? null : item(T.tr("Collegamento automatico Revolut"), T.bankConnected(S) ? (T.bankExpired(S) ? T.tr("Consenso scaduto") : T.tr("Collegato \u00b7 aggiornato ") + A.relTime(S.bank.lastSync)) : T.tr("Movimenti aggiornati da soli, in sola lettura"), () => A.go("altro", "collega"), T.bankConnected(S) ? h("span.pill" + (T.bankExpired(S) ? ".warn" : ".ok"), T.bankExpired(S) ? T.tr("Scaduto") : T.tr("Attivo")) : null),
     (() => { const F = S.family; return item(T.tr("Famiglia"), !F ? T.tr("Condividi spese e budget con un altro telefono") : F.gone ? T.tr("Non piu' raggiungibile: serve un QR nuovo") : (F.role === "master" ? T.tr("Attiva") : T.tr("Famiglia di {n}", { n: A.masterName() })) + T.tr(" \u00b7 allineata ") + A.relTime(F.lastSync),
       () => A.go("altro", "famiglia"), F ? h("span.pill" + (F.gone ? ".warn" : ".ok"), F.gone ? T.tr("Da rifare") : T.tr("Attiva")) : null); })(),
-    item(T.tr("Interactive Brokers"), T.pfHas(S) ? T.tr("Portafoglio al {d}", { d: T.fmt.date(S.portfolio.date) }) : T.tr("Posizioni, ripartizione e dividendi, il FIRE si aggiorna da solo"), () => A.go("altro", "ibkr"), T.pfHas(S) ? h("span.pill" + (S.portfolio.lastError ? ".warn" : ".ok"), S.portfolio.lastError ? T.tr("Errore") : T.tr("Attivo")) : null),
+    !(priv || T.pfHas(S)) ? null : item(T.tr("Interactive Brokers"), T.pfHas(S) ? T.tr("Portafoglio al {d}", { d: T.fmt.date(S.portfolio.date) }) : T.tr("Posizioni, ripartizione e dividendi, il FIRE si aggiorna da solo"), () => A.go("altro", "ibkr"), T.pfHas(S) ? h("span.pill" + (S.portfolio.lastError ? ".warn" : ".ok"), S.portfolio.lastError ? T.tr("Errore") : T.tr("Attivo")) : null),
     item(T.tr("Importa movimenti"), T.tr("Revolut (Excel o CSV), PDF pagamenti registrati UBS, CSV di qualsiasi banca"), () => A.importFlow()),
-    item(T.tr("Storico import"), last ? T.tr("Ultimo: ") + last.source + T.tr(" il ") + T.fmt.date(last.at.slice(0, 10)) : T.tr("Nessun import"), () => A.go("altro", "storico")),
-    item("Backup", S.meta.lastBackup ? T.tr("Ultimo il ") + T.fmt.date(S.meta.lastBackup.slice(0, 10)) : T.tr("Mai fatto"), () => A.go("altro", "backup"), S.meta.lastBackup ? null : h("span.pill.warn", T.tr("Da fare"))))));
+    item(T.tr("Storico import"), last ? T.tr("Ultimo: ") + last.source + T.tr(" il ") + T.fmt.date(last.at.slice(0, 10)) : T.tr("Nessun import"), () => A.go("altro", "storico")))));
   main.appendChild(h("div.card", h("h2", T.tr("Impostazioni")), h("div.list",
     item(T.tr("Profilo e reddito"), (S.profile.currency || "CHF") + (S.profile.incomeMonthly ? " \u00b7 " + A.money(S.profile.incomeMonthly) + T.tr(" netti al mese") : ""), () => A.go("altro", "profilo")),
     item(T.tr("Costi fissi"), S.fixed.length + T.tr(" voci \u00b7 ") + A.money(T.fixedMonthly(S).cost) + T.tr(" al mese"), () => A.go("altro", "fissi")),
@@ -140,6 +145,7 @@ A.renderAltro = main => {
   main.appendChild(h("div.card", h("h2", "App"), h("div.list",
     A.installPrompt ? item(T.tr("Installa l'app"), T.tr("Aggiungi l'icona alla schermata Home"), async () => { A.installPrompt.prompt(); A.installPrompt = null; A.render(); }) : null,
     item(T.tr("Prova con dati di esempio"), T.tr("Sostituisce i dati con dati inventati"), async () => { if (A.inFamily()) { T.toast(T.tr("Prima esci dalla famiglia: i dati di esempio finirebbero anche sugli altri telefoni")); return; } if (S.txs.length && !(await T.confirm(T.tr("Caricare i dati di esempio?"), T.tr("I tuoi dati su questo telefono verranno sostituiti. Fai prima un backup se ti servono."), T.tr("Carica"), true))) return; A.S = T.makeDemoState(); await T.save(A.S, true); A.fire.key = ""; A.go("home", null, true); }),
+    item(T.tr("Impostazioni avanzate"), priv ? T.tr("Servizio e codice di accesso personale \u00b7 attivo") : T.tr("Solo per chi gestisce il servizio myFinances"), () => A.go("altro", "avanzate")),
     item(T.tr("Privacy e informazioni"), T.tr("Versione ") + T.APP.version, () => A.go("altro", "info")),
     item(T.tr("Ricomincia da zero"), T.tr("Cancella i dati di questo telefono e riparte dall'inizio"), () => A.resetFlow(), h("span.bad", "\u203a")))));
 };
@@ -230,22 +236,22 @@ A.renderSub = (main, sub) => {
   } else if (sub === "storico") {
     card.appendChild(h("h2", T.tr("Storico import")));
     card.appendChild(h("div.list", S.imports.length ? S.imports.map(x => h("div.li", h("div.grow", h("div.t", x.source + " \u00b7 " + x.file), h("div.d", T.fmt.date(x.at.slice(0, 10)) + T.tr(" \u00b7 periodo ") + T.fmt.date(x.from) + " - " + T.fmt.date(x.to))), h("div.a", "+" + x.added))) : h("div.empty", T.tr("Nessun import"))));
-  } else if (sub === "backup") {
-    card.appendChild(h("h2", "Backup"));
-    card.appendChild(h("p", T.tr("I dati esistono solo su questo telefono. Il backup e' un file che contiene tutto: movimenti, regole, budget e parametri FIRE. Salvalo nel tuo cloud personale.")));
-    card.appendChild(h("div.row.wrap", h("button.btn.primary", { type: "button", onclick: () => A.exportBackup() }, T.tr("Crea backup")), h("button.btn", { type: "button", onclick: async () => { const f = await T.pickFile(".json,application/json"); if (f) A.restoreBackup(f); } }, T.tr("Ripristina da file"))));
-    card.appendChild(h("p.small.muted", { style: { marginBlockStart: "12px" } }, T.tr("Lo stesso file serve per passare i dati a un altro telefono. Se hai il collegamento automatico, il backup contiene anche indirizzo e codice del ponte: tienilo privato.")));
+  } else if (sub === "backup" || sub === "copia") {
+    A.renderCopia(card);
+  } else if (sub === "avanzate") {
+    A.renderAvanzate(card);
   } else if (sub === "info") {
     card.appendChild(h("h2", T.APP.name + " " + T.APP.version));
     card.appendChild(h("p", T.tr("Budget settimanale, analisi delle spese e simulatore FIRE.")));
     card.appendChild(h("h2", { style: { marginBlockStart: "12px" } }, "Privacy"));
-    [ T.tr("Nessun account, nessun server: i dati restano nella memoria di questo telefono."),
+    [ T.tr("Nessun account: i dati vivono nella memoria di questo telefono."),
+      T.tr("Copia di sicurezza: ogni giorno una copia cifrata sul telefono con il tuo codice di recupero va al servizio myFinances (un Worker su Cloudflare). Senza il codice nessuno la puo' aprire, nemmeno chi gestisce il servizio. Se non apri l'app per piu' di un anno, la copia scade."),
       T.tr("I file degli estratti conto vengono letti sul telefono e non vengono inviati da nessuna parte."),
       T.tr("L'app non usa pubblicita', statistiche d'uso o servizi di terze parti."),
-      T.tr("Il backup e' un file che crei tu e che decidi tu dove salvare."),
-      T.tr("Se colleghi Interactive Brokers, il report passa dal tuo ponte senza essere salvato li': in Interactive Brokers resta solo in lettura."),
-      T.tr("Se crei una famiglia, una copia dei dati passa dal tuo ponte (sul tuo account Cloudflare), cifrata sul telefono: la chiave e' solo nei telefoni della famiglia."),
-      T.tr("Puoi cancellare tutto in qualsiasi momento da Altro > Ricomincia da zero.") ].forEach(t => card.appendChild(h("p.small", "\u2022 " + t)));
+      T.tr("Il backup su file e' un file che crei tu e che decidi tu dove salvare."),
+      T.tr("Se colleghi Interactive Brokers, il report passa dal servizio myFinances senza essere salvato li': in Interactive Brokers resta solo in lettura."),
+      T.tr("Se crei una famiglia, una copia dei dati passa dal servizio myFinances, cifrata sul telefono: la chiave e' solo nei telefoni della famiglia."),
+      T.tr("Puoi cancellare tutto in qualsiasi momento da Altro > Ricomincia da zero, anche la copia di sicurezza.") ].forEach(t => card.appendChild(h("p.small", "\u2022 " + t)));
     card.appendChild(h("h2", { style: { marginBlockStart: "12px" } }, T.tr("Avvertenza")));
     card.appendChild(h("p.small.muted", T.tr("Le simulazioni sono stime basate su rendimenti storici e sui dati che inserisci. Non sono una consulenza finanziaria, fiscale o previdenziale.")));
     card.appendChild(h("p.small.muted", T.tr("Spazio usato: ") + (JSON.stringify(S).length / 1024).toFixed(0) + T.tr(" KB \u00b7 ") + S.txs.length + T.tr(" movimenti")));
@@ -300,20 +306,29 @@ A.wiz = { step: 0 };
 A.renderOnboarding = main => {
   const S = A.S, w = A.wiz, steps = 4;
   const next = () => { w.step++; A.save(); A.render(); }, prev = () => { w.step = Math.max(0, w.step - 1); A.render(); };
-  const finish = async () => { S.profile.onboarded = true; await T.save(S, true); T.storage.persist(); A.fire.key = ""; w.step = 0; A.go("home", null, true); A.autoSync(); };
+  const finish = async () => {
+    S.profile.onboarded = true;
+    if (A.cloudReady && A.cloudReady(S)) await T.cloudEnsure(S);   /* codice di recupero: la prima copia parte tra pochi secondi */
+    await T.save(S, true); T.storage.persist(); A.fire.key = ""; w.step = 0; A.go("home", null, true); A.autoSync();
+    if (A.cloudSoon) A.cloudSoon(8000, true);
+  };
   if (w.step > 0) main.appendChild(h("div.wiz-steps", Array.from({ length: steps }, (_, i) => h("i" + (i < w.step ? ".on" : "")))));
   const card = h("div.card"); main.appendChild(card);
   const nav = (canSkip, nextLabel) => h("div.row", { style: { marginBlockStart: "16px" } }, h("button.btn", { type: "button", onclick: prev }, T.tr("Indietro")), h("div.grow"), canSkip ? h("button.btn.ghost", { type: "button", onclick: next }, T.tr("Salta")) : null, h("button.btn.primary", { type: "button", onclick: next }, nextLabel || T.tr("Avanti")));
   if (w.step === 0) {
-    const logo = A.logo();
+    const logo = A.logo(), svc = T.hasService(S), gap = () => h("div", { style: { blockSize: "10px" } });
     card.appendChild(A.langChips());
-    card.appendChild(h("div.hero", logo, h("h2", T.tr("Benvenuto in ") + T.APP.name), h("p", T.tr("Budget settimanale, spese per categoria e quando potrai raggiungere l'indipendenza finanziaria.")), h("p.small", T.tr("Niente account e niente server: i dati restano su questo telefono."))));
+    card.appendChild(h("div.hero", logo, h("h2", T.tr("Benvenuto in ") + T.APP.name), h("p", T.tr("Budget settimanale, spese per categoria e quando potrai raggiungere l'indipendenza finanziaria.")),
+      h("p.small", svc ? T.tr("Niente account: i dati restano su questo telefono, con una copia di sicurezza cifrata che solo tu puoi aprire.") : T.tr("Niente account e niente server: i dati restano su questo telefono."))));
     card.appendChild(h("div.list",
       h("button.btn.primary.block", { type: "button", onclick: next }, T.tr("Configura in 3 minuti")),
-      h("div", { style: { blockSize: "10px" } }),
-      h("button.btn.block", { type: "button", onclick: async () => { const f = await T.pickFile(".json,application/json"); if (f) A.restoreBackup(f); } }, T.tr("Ho gia' un backup")),
-      h("div", { style: { blockSize: "10px" } }),
+      gap(),
+      svc ? h("button.btn.block", { type: "button", onclick: () => A.findFlow() }, T.tr("Ritrova i miei dati")) : null,
+      svc ? gap() : null,
+      h("button.btn.block", { type: "button", onclick: async () => { const f = await T.pickFile(".json,application/json"); if (f) A.restoreBackup(f); } }, T.tr("Ho un backup su file")),
+      gap(),
       h("button.btn.ghost.block", { type: "button", onclick: async () => { A.S = T.makeDemoState(); await T.save(A.S, true); A.go("home", null, true); } }, T.tr("Prova con dati di esempio"))));
+    if (svc) card.appendChild(h("p.small.muted", { style: { marginBlockStart: "14px", textAlign: "center" } }, T.tr("L'app si e' azzerata o hai cambiato telefono? Tocca Ritrova i miei dati e scrivi il codice di recupero.")));
   } else if (w.step === 1) {
     card.appendChild(h("h2", T.tr("1 \u00b7 Valuta e reddito")));
     card.appendChild(T.selectField(T.tr("Valuta"), S.profile.currency, CURRENCIES, v => { S.profile.currency = v; A.save(); }));

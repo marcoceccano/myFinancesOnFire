@@ -1,6 +1,6 @@
 /* myFinances on FIRE · service worker: l'app funziona anche senza rete.
    Non vede ne' salva i tuoi dati: mette in cache solo i file dell'app. */
-const VERSION = "myfinances-on-fire-2787b1d300";
+const VERSION = "myfinances-on-fire-382af07612";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./privacy.html", "./terms.html", "./icons/fiamma-192.png", "./icons/fiamma-512.png", "./icons/fiamma-maskable-512.png", "./icons/fiamma-apple-touch-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

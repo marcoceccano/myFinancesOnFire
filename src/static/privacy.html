@@ -8,19 +8,19 @@
 <h1>myFinances on FIRE: informativa sulla privacy</h1>
 <p>Ultimo aggiornamento: __DATE__</p>
 <h2>In breve</h2>
-<p>myFinances on FIRE non raccoglie, non trasmette e non vende dati personali. Non ha account, server, pubblicita' o statistiche d'uso.</p>
+<p>myFinances on FIRE non vende dati personali e non usa pubblicita' o statistiche d'uso. Non ci sono account. I dati vivono sul telefono; l'unica cosa che lo lascia ogni giorno e' una copia di sicurezza cifrata sul telefono, che si apre solo con il tuo codice di recupero.</p>
 <h2>Dove sono i dati</h2>
-<ul><li>Movimenti, budget, categorie e parametri restano nella memoria locale del dispositivo.</li><li>I file degli estratti conto vengono letti sul dispositivo e non vengono caricati da nessuna parte.</li><li>Il backup e' un file che crei tu e che salvi dove preferisci.</li></ul>
-<h2>Collegamento automatico con la banca (facoltativo)</h2>
-<p>Se lo attivi, i movimenti arrivano tramite open banking in sola lettura: la banca li consegna a Enable Banking (servizio autorizzato), che li passa al tuo ponte personale (un Cloudflare Worker creato da te), che li passa all'app. Il ponte non salva i movimenti. Puoi revocare il consenso in qualsiasi momento. L'autore dell'app non riceve nessun dato.</p>
-<h2>Interactive Brokers (facoltativo)</h2>
-<p>Se colleghi Interactive Brokers, il report Flex (posizioni, liquidita', valore e dividendi) arriva al tuo ponte e da li' all'app, senza essere salvato nel ponte. Il token resta nel ponte e l'accesso e' solo in lettura: non e' possibile fare ordini o prelievi.</p>
+<ul><li>Movimenti, budget, categorie e parametri restano nella memoria locale del dispositivo.</li><li>I file degli estratti conto vengono letti sul dispositivo e non vengono caricati da nessuna parte.</li><li>Il backup su file e' un file che crei tu e che salvi dove preferisci.</li></ul>
+<h2>Copia di sicurezza automatica</h2>
+<p>Una volta al giorno l'app cifra sul telefono una copia di tutti i dati (AES-GCM a 256 bit, con una chiave derivata dal tuo codice di recupero) e la invia al servizio myFinances, un Cloudflare Worker gestito da chi pubblica l'app. Il servizio conserva solo la copia cifrata, un identificativo e l'impronta di una chiave di scrittura, derivati anch'essi dal codice: non conosce il codice e non puo' leggere i dati. Senza il codice la copia non si apre e nessuno la puo' recuperare. La copia scade se non viene rinnovata per 400 giorni. Puoi spegnerla o cancellarla in Altro, Copia di sicurezza. Cloudflare tratta le richieste come fornitore dell'infrastruttura (per esempio l'indirizzo IP della connessione).</p>
 <h2>Famiglia (facoltativo)</h2>
-<p>Se crei una famiglia per condividere i dati con un altro telefono, una copia dei dati passa dal tuo ponte e resta nello spazio di archiviazione del tuo account Cloudflare. La copia e' cifrata sul telefono (AES-GCM a 256 bit) prima di partire: la chiave e' solo nei telefoni della famiglia e nel QR che mostri, quindi ne' Cloudflare ne' l'autore dell'app possono leggerla. Sciogliendo la famiglia la copia viene cancellata.</p>
+<p>Se crei una famiglia per condividere i dati con un altro telefono, una copia dei dati passa dal servizio myFinances e resta nel suo spazio di archiviazione su Cloudflare. La copia e' cifrata sul telefono (AES-GCM a 256 bit) prima di partire: la chiave e' solo nei telefoni della famiglia e nel QR che mostri, quindi ne' Cloudflare ne' chi gestisce il servizio possono leggerla. Sciogliendo la famiglia la copia viene cancellata; se non viene aggiornata per 400 giorni scade.</p>
+<h2>Funzioni personali di chi gestisce il servizio (facoltative)</h2>
+<p>Con un codice di accesso personale, chi gestisce il servizio puo' attivare per se' il collegamento automatico con la banca (open banking in sola lettura tramite Enable Banking, servizio autorizzato) e il report Flex di Interactive Brokers (sola lettura, nessun ordine o prelievo possibile). Movimenti e report passano dal servizio all'app senza essere salvati nel servizio. Il consenso alla banca si puo' revocare in qualsiasi momento.</p>
 <h2>Connessione a internet</h2>
-<p>Serve per scaricare l'app e i suoi aggiornamenti e, se attivo, per il collegamento con la banca. Dopo la prima apertura l'app funziona anche offline.</p>
+<p>Serve per scaricare l'app e i suoi aggiornamenti, per la copia di sicurezza e, se attive, per la famiglia e le funzioni personali. Dopo la prima apertura l'app funziona anche offline.</p>
 <h2>Cancellare i dati</h2>
-<p>Nell'app: Altro, poi Ricomincia da zero. In alternativa cancella i dati del sito dalle impostazioni del browser o disinstalla l'app.</p>
+<p>Nell'app: Altro, poi Ricomincia da zero (puoi cancellare anche la copia di sicurezza online), oppure Altro, Copia di sicurezza, Cancella la copia online. In alternativa cancella i dati del sito dalle impostazioni del browser o disinstalla l'app: la copia online resta finche' non scade.</p>
 <h2>Avvertenza</h2>
 <p>Le stime FIRE si basano su rendimenti storici e sui dati inseriti. Non sono consulenza finanziaria, fiscale o previdenziale.</p>
 </section>
@@ -28,19 +28,19 @@
 <h1>myFinances on FIRE: privacy policy</h1>
 <p>Last updated: __DATE__</p>
 <h2>In short</h2>
-<p>myFinances on FIRE does not collect, transmit or sell personal data. It has no accounts, servers, advertising or usage statistics.</p>
+<p>myFinances on FIRE does not sell personal data and uses no advertising or usage statistics. There are no accounts. Your data lives on the phone; the only thing that leaves it each day is a backup encrypted on the phone, which only your recovery code can open.</p>
 <h2>Where your data is</h2>
-<ul><li>Transactions, budget, categories and settings stay in the device's local storage.</li><li>Statement files are read on the device and are not uploaded anywhere.</li><li>The backup is a file you create and store wherever you like.</li></ul>
-<h2>Automatic bank connection (optional)</h2>
-<p>If you enable it, transactions arrive through open banking, read-only: the bank hands them to Enable Banking (a licensed service), which passes them to your personal bridge (a Cloudflare Worker you create), which passes them to the app. The bridge does not store transactions. You can revoke consent at any time. The author of the app receives no data.</p>
-<h2>Interactive Brokers (optional)</h2>
-<p>If you connect Interactive Brokers, the Flex report (positions, cash, value and dividends) reaches your bridge and from there the app, without being stored in the bridge. The token stays in the bridge and access is read-only: no orders or withdrawals are possible.</p>
+<ul><li>Transactions, budget, categories and settings stay in the device's local storage.</li><li>Statement files are read on the device and are not uploaded anywhere.</li><li>The file backup is a file you create and store wherever you like.</li></ul>
+<h2>Automatic secure backup</h2>
+<p>Once a day the app encrypts a copy of all the data on the phone (256-bit AES-GCM, with a key derived from your recovery code) and sends it to the myFinances service, a Cloudflare Worker run by whoever publishes the app. The service keeps only the encrypted copy, an identifier and the fingerprint of a write key, both also derived from the code: it does not know the code and cannot read the data. Without the code the backup cannot be opened and nobody can recover it. The backup expires if it is not renewed for 400 days. You can turn it off or delete it in More, Secure backup. Cloudflare processes the requests as the infrastructure provider (for example the IP address of the connection).</p>
 <h2>Family (optional)</h2>
-<p>If you create a family to share the data with another phone, a copy of the data goes through your bridge and is kept in the storage of your Cloudflare account. The copy is encrypted on the phone (256-bit AES-GCM) before it leaves: the key is only on the family's phones and in the QR code you show, so neither Cloudflare nor the author of the app can read it. Dissolving the family deletes the copy.</p>
+<p>If you create a family to share the data with another phone, a copy of the data goes through the myFinances service and is kept in its Cloudflare storage. The copy is encrypted on the phone (256-bit AES-GCM) before it leaves: the key is only on the family's phones and in the QR code you show, so neither Cloudflare nor whoever runs the service can read it. Dissolving the family deletes the copy; if it is not updated for 400 days it expires.</p>
+<h2>Personal features of whoever runs the service (optional)</h2>
+<p>With a personal access code, whoever runs the service can turn on, for themselves, the automatic bank connection (read-only open banking through Enable Banking, a licensed service) and the Interactive Brokers Flex report (read-only, no orders or withdrawals possible). Transactions and reports pass from the service to the app without being stored in the service. Bank consent can be revoked at any time.</p>
 <h2>Internet connection</h2>
-<p>Needed to download the app and its updates and, if enabled, for the bank connection. After the first launch the app also works offline.</p>
+<p>Needed to download the app and its updates, for the secure backup and, if used, for the family and the personal features. After the first launch the app also works offline.</p>
 <h2>Deleting your data</h2>
-<p>In the app: More, then Start from scratch. Alternatively clear the site data in your browser settings or uninstall the app.</p>
+<p>In the app: More, then Start from scratch (you can also delete the online backup), or More, Secure backup, Delete the online backup. Alternatively clear the site data in your browser settings or uninstall the app: the online backup stays until it expires.</p>
 <h2>Disclaimer</h2>
 <p>FIRE estimates are based on historical returns and the data you enter. They are not financial, tax or pension advice.</p>
 </section>
@@ -48,19 +48,19 @@
 <h1>myFinances on FIRE: Datenschutzerklärung</h1>
 <p>Zuletzt aktualisiert: __DATE__</p>
 <h2>Kurz gesagt</h2>
-<p>myFinances on FIRE erhebt, übermittelt und verkauft keine personenbezogenen Daten. Es gibt keine Konten, Server, Werbung oder Nutzungsstatistiken.</p>
+<p>myFinances on FIRE verkauft keine personenbezogenen Daten und nutzt weder Werbung noch Nutzungsstatistiken. Es gibt keine Konten. Die Daten liegen auf dem Telefon; das Einzige, was es jeden Tag verlässt, ist eine auf dem Telefon verschlüsselte Sicherheitskopie, die sich nur mit deinem Wiederherstellungscode öffnen lässt.</p>
 <h2>Wo die Daten sind</h2>
-<ul><li>Umsätze, Budget, Kategorien und Einstellungen bleiben im lokalen Speicher des Geräts.</li><li>Kontoauszüge werden auf dem Gerät gelesen und nirgendwohin hochgeladen.</li><li>Das Backup ist eine Datei, die du erstellst und speicherst, wo du möchtest.</li></ul>
-<h2>Automatische Bankverbindung (optional)</h2>
-<p>Wenn du sie aktivierst, kommen die Umsätze per Open Banking und nur lesend: Die Bank übergibt sie an Enable Banking (ein zugelassener Dienst), das sie an deine persönliche Brücke (einen von dir erstellten Cloudflare Worker) weitergibt, die sie an die App weitergibt. Die Brücke speichert keine Umsätze. Du kannst die Einwilligung jederzeit widerrufen. Der Autor der App erhält keine Daten.</p>
-<h2>Interactive Brokers (optional)</h2>
-<p>Wenn du Interactive Brokers verbindest, gelangt der Flex-Bericht (Positionen, Liquidität, Wert und Dividenden) zu deiner Brücke und von dort in die App, ohne in der Brücke gespeichert zu werden. Der Token bleibt in der Brücke, der Zugriff ist nur lesend: Aufträge oder Abhebungen sind nicht möglich.</p>
+<ul><li>Umsätze, Budget, Kategorien und Einstellungen bleiben im lokalen Speicher des Geräts.</li><li>Kontoauszüge werden auf dem Gerät gelesen und nirgendwohin hochgeladen.</li><li>Das Backup als Datei erstellst du selbst und speicherst es, wo du möchtest.</li></ul>
+<h2>Automatische Sicherheitskopie</h2>
+<p>Einmal am Tag verschlüsselt die App auf dem Telefon eine Kopie aller Daten (AES-GCM, 256 Bit, mit einem aus deinem Wiederherstellungscode abgeleiteten Schlüssel) und sendet sie an den myFinances-Dienst, einen Cloudflare Worker, den der Herausgeber der App betreibt. Der Dienst speichert nur die verschlüsselte Kopie, eine Kennung und den Fingerabdruck eines Schreibschlüssels, beide ebenfalls aus dem Code abgeleitet: Er kennt den Code nicht und kann die Daten nicht lesen. Ohne den Code lässt sich die Kopie nicht öffnen und niemand kann sie wiederherstellen. Die Kopie läuft ab, wenn sie 400 Tage lang nicht erneuert wird. Du kannst sie unter Mehr, Sicherheitskopie ausschalten oder löschen. Cloudflare verarbeitet die Anfragen als Infrastrukturanbieter (zum Beispiel die IP-Adresse der Verbindung).</p>
 <h2>Familie (optional)</h2>
-<p>Wenn du eine Familie erstellst, um die Daten mit einem anderen Telefon zu teilen, läuft eine Kopie der Daten über deine Brücke und wird im Speicher deines Cloudflare-Kontos abgelegt. Die Kopie wird auf dem Telefon verschlüsselt (AES-GCM, 256 Bit), bevor sie es verlässt: Der Schlüssel ist nur auf den Telefonen der Familie und im QR-Code, den du zeigst. Weder Cloudflare noch der Autor der App können sie lesen. Wird die Familie aufgelöst, wird die Kopie gelöscht.</p>
+<p>Wenn du eine Familie erstellst, um die Daten mit einem anderen Telefon zu teilen, läuft eine Kopie der Daten über den myFinances-Dienst und wird in dessen Speicher bei Cloudflare abgelegt. Die Kopie wird auf dem Telefon verschlüsselt (AES-GCM, 256 Bit), bevor sie es verlässt: Der Schlüssel ist nur auf den Telefonen der Familie und im QR-Code, den du zeigst. Weder Cloudflare noch der Betreiber des Dienstes können sie lesen. Wird die Familie aufgelöst, wird die Kopie gelöscht; wird sie 400 Tage lang nicht aktualisiert, läuft sie ab.</p>
+<h2>Persönliche Funktionen des Betreibers (optional)</h2>
+<p>Mit einem persönlichen Zugangscode kann der Betreiber des Dienstes für sich die automatische Bankverbindung (Open Banking nur lesend über Enable Banking, ein zugelassener Dienst) und den Flex-Bericht von Interactive Brokers (nur lesend, keine Aufträge oder Abhebungen möglich) aktivieren. Umsätze und Berichte laufen vom Dienst zur App, ohne im Dienst gespeichert zu werden. Die Einwilligung bei der Bank kann jederzeit widerrufen werden.</p>
 <h2>Internetverbindung</h2>
-<p>Nötig, um die App und ihre Updates zu laden und, falls aktiviert, für die Bankverbindung. Nach dem ersten Start funktioniert die App auch offline.</p>
+<p>Nötig, um die App und ihre Updates zu laden, für die Sicherheitskopie und, falls genutzt, für die Familie und die persönlichen Funktionen. Nach dem ersten Start funktioniert die App auch offline.</p>
 <h2>Daten löschen</h2>
-<p>In der App: Mehr, dann Neu beginnen. Alternativ die Websitedaten in den Browsereinstellungen löschen oder die App deinstallieren.</p>
+<p>In der App: Mehr, dann Neu beginnen (du kannst auch die Online-Kopie löschen), oder Mehr, Sicherheitskopie, Online-Kopie löschen. Alternativ die Websitedaten in den Browsereinstellungen löschen oder die App deinstallieren: Die Online-Kopie bleibt, bis sie abläuft.</p>
 <h2>Hinweis</h2>
 <p>Die FIRE-Schätzungen beruhen auf historischen Renditen und deinen Eingaben. Sie sind keine Finanz-, Steuer- oder Vorsorgeberatung.</p>
 </section>

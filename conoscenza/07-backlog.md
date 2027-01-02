@@ -5,7 +5,14 @@
 1. **Reddito netto mensile.** Marco lo inserisce a mano nell'app (Altro > Profilo e reddito). Chiuso.
 2. **Revolut automatico.** Funziona. Chiuso.
 3. **Interactive Brokers.** La Flex Query funziona. Il grafico del valore nel tempo non mostrava nulla cambiando orizzonte: corretto nella 1.9 (date del report in tutti i formati, storico ripulito, riga "Storico: N giorni" sotto il grafico). Da confermare con il report vero di Marco.
-4. **Ponte.** Marco non sapeva se fosse alla 1.2.0. Dalla 1.9 "Verifica il ponte" mostra la versione e dice se va aggiornato.
+4. **Ponte.** Marco non sapeva se fosse alla 1.2.0. Dalla 1.9 "Verifica il ponte" mostra la versione e dice se va aggiornato; dalla 1.11 e' "Verifica il servizio" in Altro > Impostazioni avanzate.
+5. **Servizio 2.0.0 (24.12).** Da incollare su Cloudflare nel Worker `myfinances-bridge`, prima di pubblicare la 1.11.1. L'indirizzo e' in `servizio.json` dalla 1.11.1. Da confermare con Marco: "Verifica il servizio" mostra la 2.0.0, la prima copia automatica e' partita, Marco e Debora hanno salvato il codice di recupero.
+
+## Prossimi passi del servizio per tutti (piano del 24.12)
+
+- **1.12** Import dalla condivisione: estratto conto dall'app della banca con "Condividi" verso myFinances (Web Share Target), guide con le immagini per Revolut, UBS, PostFinance.
+- **1.13** Interactive Brokers guidato per tutti: token e Query ID inseriti nell'app e passati al servizio a ogni richiesta, senza salvarli.
+- Più avanti: chiave d'accesso (passkey con PRF) come alternativa al codice; avviso a chi gestisce il servizio quando le scritture KV si avvicinano al limite gratuito.
 
 ## Idee e richieste non ancora fatte
 

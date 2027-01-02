@@ -28,6 +28,50 @@ T.s = (tag, attrs, parent) => { const el = document.createElementNS(NS, tag); fo
 T.clear = el => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
 T.$ = id => document.getElementById(id);
 
+/* 1.12: scorrere di lato con il dito su un riquadro: verso destra il periodo precedente, verso sinistra il successivo.
+   Il riquadro segue il dito (frenato se da quella parte non si puo' andare). Lo scorrimento verticale resta alla pagina:
+   in CSS .swipe ha touch-action: pan-y. opt: { prev, next, canPrev?, canNext? } */
+T.swipe = (el, opt) => {
+  const MIN = 60, FLICK = 30, FLICK_MS = 250;
+  let x0 = null, y0 = 0, t0 = 0, dx = 0, axis = null, lastSwipe = 0;
+  const can = d => { const f = d > 0 ? opt.canPrev : opt.canNext; return f ? !!f() : true; };
+  const rest = () => { el.classList.remove("dragging"); el.style.transform = ""; };
+  const follow = (x, y) => {
+    const mx = x - x0, my = y - y0;
+    if (!axis) { if (Math.abs(mx) < 10 && Math.abs(my) < 10) return; axis = Math.abs(mx) > Math.abs(my) ? "x" : "y"; }
+    if (axis !== "x") return;
+    dx = mx; el.classList.add("dragging");
+    el.style.transform = "translateX(" + Math.round(dx * (can(dx) ? 0.5 : 0.12)) + "px)";
+  };
+  el.classList.add("swipe");
+  el.addEventListener("touchstart", e => {
+    const t = e.touches || [];
+    if (t.length !== 1) { x0 = null; rest(); return; }
+    el.classList.remove("slide-next"); el.classList.remove("slide-prev");
+    x0 = t[0].clientX; y0 = t[0].clientY; t0 = Date.now(); dx = 0; axis = null;
+  }, { passive: true });
+  el.addEventListener("touchmove", e => {
+    if (x0 == null) return;
+    const t = e.touches || [];
+    if (t.length !== 1) { x0 = null; rest(); return; }
+    follow(t[0].clientX, t[0].clientY);
+  }, { passive: true });
+  el.addEventListener("touchend", e => {
+    if (x0 == null) return;
+    const p = e.changedTouches && e.changedTouches[0];
+    if (p) follow(p.clientX, p.clientY);
+    x0 = null; rest();
+    if (axis !== "x") return;
+    lastSwipe = Date.now();
+    const far = Math.abs(dx) >= MIN || (Math.abs(dx) >= FLICK && lastSwipe - t0 < FLICK_MS);
+    if (far && can(dx)) (dx > 0 ? opt.prev : opt.next)();
+  });
+  el.addEventListener("touchcancel", () => { x0 = null; rest(); });
+  /* il dito alzato dopo uno scorrimento non apre il giorno che c'era sotto */
+  el.addEventListener("click", e => { if (Date.now() - lastSwipe < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+  return el;
+};
+
 let toastT = null;
 T.toast = msg => { const t = T.$("toast"); t.textContent = T.tr(msg); t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2800); };
 

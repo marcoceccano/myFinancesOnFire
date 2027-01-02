@@ -27,7 +27,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FAIL ") + m); 
     }
     return worker.fetch(new Request(String(url), Object.assign({}, opt, { headers: Object.assign({ Origin: ORIGIN }, opt.headers) })), env);
   };
-  const html = fs.readFileSync(htmlPath, "utf8"); const js = html.split("<script>")[1].split("</script>")[0];
+  const html = fs.readFileSync(htmlPath, "utf8"); const js = html.split("<script>")[1].split("</script>")[0].replace(/T\.SERVICE_URL = "[^"]*";/, 'T.SERVICE_URL = "";') /* i test non usano mai il servizio vero di servizio.json */;
   global.document = stub.document; global.window = global;
   const loc = { protocol: "https:", hostname: "utente.github.io", origin: ORIGIN, pathname: "/myFinancesOnFire/", search: "", href: APP };
   Object.defineProperty(global, "location", { value: loc, configurable: true, writable: true });
@@ -50,19 +50,28 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FAIL ") + m); 
   EB_TX[U1].push({ transaction_id: "pend-1", transaction_amount: { currency: "CHF", amount: "27.80" }, credit_debit_indicator: "DBIT", transaction_date: "2026-11-03", creditor: { name: "Bar Centrale" }, pdng: true });
   const overlap = base.filter(t => t.cur === "EUR" || t.cur === "CHF").length;
   const before = S.txs.length;
-  /* configurazione dalla schermata */
+  /* senza codice di accesso il collegamento Revolut non si vede in Altro e rimanda alle impostazioni avanzate */
+  T.A.go("altro"); await wait(100);
+  ok(!/Collegamento automatico Revolut/.test(txt($("view"))) && /Copia di sicurezza/.test(txt($("view"))) && /Impostazioni avanzate/.test(txt($("view"))), "Altro: senza codice di accesso niente Revolut automatico, c'e' la copia di sicurezza");
   T.A.go("altro", "collega"); await wait(100);
-  ok(txt($("view")).includes("Collegamento automatico Revolut") && $("view").querySelectorAll("input").some(i => i.value === APP), "schermata collegamento con l'indirizzo dell'app");
-  const urlIn = $("view").querySelectorAll("input").find(i => (i.attributes["aria-label"] || "") === "Indirizzo del ponte");
-  urlIn.value = "https://myfinances-ponte.utente.workers.dev"; urlIn.dispatch("input");
+  ok(/Serve il codice di accesso personale/.test(txt($("view"))) && $("view").querySelectorAll("button").some(b => txt(b) === "Apri le impostazioni avanzate"), "collegamento senza codice di accesso: rimanda alle impostazioni avanzate");
+  /* configurazione dalle impostazioni avanzate: indirizzo scritto senza https:// */
+  T.A.go("altro", "avanzate"); await wait(100);
+  const urlIn = $("view").querySelectorAll("input").find(i => (i.attributes["aria-label"] || "") === "Indirizzo del servizio");
+  urlIn.value = "myfinances-ponte.utente.workers.dev "; urlIn.dispatch("input");
   const tokIn = $("view").querySelectorAll("input").find(i => (i.attributes["aria-label"] || "") === "Codice di accesso");
   tokIn.value = TOKEN; tokIn.dispatch("input");
-  const verify = $("view").querySelectorAll("button").find(b => txt(b) === "Verifica il ponte");
+  ok(T.serviceUrl(S) === "https://myfinances-ponte.utente.workers.dev" && T.privateAccess(S), "indirizzo del servizio: https:// aggiunto da solo");
+  const verify = $("view").querySelectorAll("button").find(b => txt(b) === "Verifica il servizio");
   global.fetch_orig = null;
   /* la verifica chiama /application: la aggiungiamo alla banca simulata */
   const f0 = global.fetch; global.fetch = async (url, opt) => { if (String(url) === "https://api.enablebanking.com/application") return new Response(JSON.stringify({ name: "myFinances", environment: "PRODUCTION", active: true, redirect_urls: [APP] }), { status: 200 }); return f0(url, opt); };
-  verify.click(); await wait(400);
-  ok(/Ponte raggiungibile/.test(txt($("view"))) && /Indirizzo di ritorno corretto/.test(txt($("view"))) && /Applicazione attiva/.test(txt($("view"))), "verifica del ponte: tutto in ordine");
+  verify.click(); await wait(600);
+  const vt = txt($("view"));
+  ok(/Servizio raggiungibile: https:\/\/myfinances-ponte\.utente\.workers\.dev/.test(vt) && /Versione del servizio: 2\.0\.1 \(aggiornata\)/.test(vt) && /Indirizzo dell'app accettato/.test(vt) && /Codice di accesso personale corretto/.test(vt), "verifica del servizio: raggiungibile, aggiornato, indirizzo dell'app accettato, codice corretto");
+  ok(/Indirizzo di ritorno corretto/.test(vt) && /Applicazione attiva/.test(vt) && /Manca lo spazio dati/.test(vt), "verifica del servizio: Enable Banking in ordine, segnala lo spazio dati mancante");
+  T.A.go("altro", "collega"); await wait(100);
+  ok(txt($("view")).includes("Collegamento automatico Revolut") && $("view").querySelectorAll("input").some(i => i.value === APP) && !/Il tuo ponte/.test(txt($("view"))), "schermata collegamento con l'indirizzo dell'app, senza la configurazione del servizio");
   /* consenso */
   await T.A.startConnect(); await wait(100);
   ok(/auth\.enablebanking\.com/.test(loc.href) && S.bank.pendingState && loc.href.includes(S.bank.pendingState), "avvio del consenso verso Enable Banking");

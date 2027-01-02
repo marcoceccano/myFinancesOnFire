@@ -1,7 +1,7 @@
 /* Test dei moduli di calcolo, senza interfaccia. Uso: node tests/unit.js */
 "use strict";
 const fs = require("fs"), path = require("path"), D = path.join(__dirname, "..", "src", "js");
-for (const f of ["00-util", "03-dict", "03-i18n", "08-market", "01-store", "02-files", "04-importers", "05-categorize", "06-stats", "07-fire", "12-bank", "13-family", "15-ibkr", "16-lookthrough", "09-demo"]) require(path.join(D, f + ".js"));
+for (const f of ["00-util", "03-dict", "03-i18n", "08-market", "01-store", "02-files", "04-importers", "05-categorize", "06-stats", "07-fire", "12-bank", "13-family", "15-ibkr", "16-lookthrough", "17-cloud", "09-demo"]) require(path.join(D, f + ".js"));
 let fails = 0; const eq = (a, b, m) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log((ok ? "OK   " : "FAIL ") + m + (ok ? "" : " -> " + JSON.stringify(a) + " invece di " + JSON.stringify(b))); if (!ok) fails++; };
 const fx = p => fs.readFileSync(path.join(__dirname, "fixtures", p), "utf8");
 eq(["1 gen 2026", "31.12.2025", "2026-03-04 10:22:11", "Jan 5, 2026", "15 ott 2026"].map(s => T.parseDate(s)), ["2026-01-01", "2025-12-31", "2026-03-04", "2026-01-05", "2026-10-15"], "date in vari formati");
@@ -220,3 +220,34 @@ process.exitCode = fails ? 1 : 0;
   T.LT = keep;
 }
 process.exitCode = fails ? 1 : 0;
+/* 1.11: indirizzo del servizio e copia di sicurezza (codice di recupero, chiavi, cifratura) */
+(async () => {
+  eq([T.normUrl(" myfinances-ponte.marco.workers.dev/ "), T.normUrl("https://x.workers.dev//"), T.normUrl("http://localhost:8787"), T.normUrl("")], ["https://myfinances-ponte.marco.workers.dev", "https://x.workers.dev", "http://localhost:8787", ""], "1.11: https:// aggiunto da solo all'indirizzo del servizio");
+  const keepUrl = T.SERVICE_URL; T.SERVICE_URL = "https://servizio.example.workers.dev";
+  const sv = T.newState();
+  eq([T.serviceUrl(sv), T.hasService(sv), T.customService(sv), T.privateAccess(sv)], ["https://servizio.example.workers.dev", true, false, false], "1.11: servizio dell'app senza configurare nulla, niente funzioni personali");
+  sv.bank.url = "altro.example.workers.dev"; sv.bank.token = "t".repeat(40);
+  eq([T.serviceUrl(sv), T.customService(sv), T.privateAccess(sv)], ["https://altro.example.workers.dev", true, true], "1.11: indirizzo personalizzato e codice di accesso");
+  /* 1.11.1: telefono con l'indirizzo salvato uguale a quello dell'app (Marco, Debora): segue l'app e tiene Revolut e IBKR; un indirizzo diverso resta */
+  const same = T.migrate(Object.assign(T.newState(), { bank: Object.assign(T.bankDefaults(), { url: " servizio.example.workers.dev/ ", token: "t".repeat(40) }) }));
+  const other = T.migrate(Object.assign(T.newState(), { bank: Object.assign(T.bankDefaults(), { url: "altro.example.workers.dev", token: "t".repeat(40) }) }));
+  eq([same.bank.url, T.serviceUrl(same), T.customService(same), T.privateAccess(same), other.bank.url, T.customService(other)], ["", "https://servizio.example.workers.dev", false, true, "altro.example.workers.dev", true], "1.11.1: indirizzo salvato uguale a quello dell'app tolto all'avvio, codice di accesso e indirizzo diverso restano");
+  T.SERVICE_URL = keepUrl;
+  const codes = []; for (let i = 0; i < 40; i++) codes.push(await T.cloudNewCode());
+  eq([codes.every(c => /^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){5}$/.test(c)), new Set(codes).size], [true, 40], "1.11: codici di recupero di 24 caratteri a gruppi di 4, tutti diversi");
+  /* codice fisso (cosi' il test e' sempre uguale): con un carattere sbagliato il controllo lo scopre */
+  const c = "X3CH-GJ5Z-PWG0-HP77-68J7-YVFH", messy = " x3ch gj5z pwgo hp77 68j7 yvfh ";
+  eq([codes.every(x => T.cloudClean(x).length === 24), await T.cloudValid(c), await T.cloudValid(messy), await T.cloudValid(c.slice(0, -1)), await T.cloudValid("X3CH-AJ5Z-PWG0-HP77-68J7-YVFH")], [true, c, c, null, null], "1.11: codice scritto male ma riconosciuto (minuscole, spazi, O al posto di 0), errori di battitura scoperti");
+  const k1 = await T.cloudKeys(c), k2 = await T.cloudKeys(messy), k3 = await T.cloudKeys(codes[1]);
+  eq([/^[0-9a-f]{64}$/.test(k1.id), /^[0-9a-f]{64}$/.test(k1.wk), k1.id === k2.id && k1.wk === k2.wk, k1.id !== k3.id, k1.id !== k1.wk], [true, true, true, true, true], "1.11: identificativo e chiave di scrittura derivati dal codice, diversi per ogni codice");
+  const st = T.makeDemoState(); await T.cloudEnsure(st);
+  const sealed = await T.cloudSeal(k1, T.cloudPayload(st));
+  const back = await T.cloudOpen(k1, sealed);
+  let wrong = ""; try { await T.cloudOpen(k3, sealed); } catch (e) { wrong = e.message; }
+  eq([/^v1\.[gr]\.[\w-]+\.[\w-]+$/.test(sealed), !sealed.includes(st.txs[0].desc), back.state.txs.length === st.txs.length, back.state.cloud, wrong], [true, true, true, null, "Il codice non apre questa copia."], "1.11: copia cifrata e compressa, si apre solo con il suo codice, senza il codice dentro");
+  const p1 = await T.cloudPrint(st); st.meta.lastSaved = new Date().toISOString(); st.cloud.lastAt = st.meta.lastSaved;
+  const p2 = await T.cloudPrint(st); st.txs[0].note = "cambiato";
+  eq([p1 === p2, p2 === await T.cloudPrint(st)], [true, false], "1.11: impronta uguale se cambiano solo le date di salvataggio, diversa se cambiano i dati");
+  eq([T.makeBackup(st).state.cloud, T.makeBackup(st).state.family, T.cloudPayload(Object.assign({}, st, { family: { id: "f" } })).state.family.id], [null, null, "f"], "1.11: il backup su file non porta il codice; la copia di sicurezza porta la famiglia");
+  process.exitCode = fails ? 1 : 0;
+})();

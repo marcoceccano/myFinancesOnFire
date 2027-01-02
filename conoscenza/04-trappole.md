@@ -11,6 +11,11 @@ Problemi reali visti durante lo sviluppo, con la soluzione adottata. Prima di to
 - **Pulsanti dei periodi del portafoglio fuori dai bordi** (1.9.1).
   - Causa: una fila di `.chips` che scorre, ma centrata (`justify-content:center`). Quando non ci sta, esce da tutti e due i lati: "1G" spariva a sinistra e "Da inizio anno" finiva sotto "1A".
   - Soluzione: barra `.hzbar` a tutta larghezza, con pulsanti che si dividono lo spazio (`flex:1 1 auto`) ed etichette corte (YTD). Mai centrare un contenitore che scorre.
+- **Scorrere di lato (1.12).**
+  - `.swipe` ha `touch-action: pan-y pinch-zoom`: il browser lascia all'app i gesti orizzontali (niente "pagina indietro" di Edge o Chrome) e continua a far scorrere la pagina in verticale.
+  - `main{overflow-x:clip}`: il riquadro spostato dal dito non deve far scorrere la pagina di lato. `clip`, non `hidden`, per non creare un contenitore che scorre.
+  - Il clic che arriva dopo uno scorrimento si ferma in cattura (`T.swipe`), altrimenti si aprirebbe il giorno sotto il dito.
+  - `A.ui.slide` si legge e si azzera all'inizio di `A.renderHome`: l'entrata laterale non deve ripetersi a ogni ridisegno (sincronizzazione, famiglia).
 - **Ogni tocco riportava in cima alla schermata** (1.6).
   - Causa: `A.render()` svuotava la vista e la pagina tornava in alto.
   - Soluzione: `A.render()` salva e ripristina `scrollY`. Solo `A.go()` (cambio schermata) imposta `A._toTop`.
@@ -65,5 +70,19 @@ Problemi reali visti durante lo sviluppo, con la soluzione adottata. Prima di to
 ## Test
 
 - **L'ambiente di test non ha né browser né rete.** Tutto passa da `tests/dom-stub.js`, con larghezza fissa a 360 px. Le verifiche visive sono state fatte disegnando gli SVG in immagini. Con VS Code puoi usare il browser vero (vedi 05-come-lavorare.md).
+- **Ogni test deve passare in qualunque giorno dell'anno** (02.01.2027). I dati di esempio coprono solo gli ultimi 6 mesi fino a ieri, e "Da inizio anno" a gennaio ha uno o due giorni (grafico giorno per giorno, a volte nessuna spesa). Mai date fisse (`2026-08-01`) e mai un anno fisso nelle espressioni regolari: calcola le date da `T.today()` e il tipo di grafico dalla lunghezza del periodo (come `A.buckets`). Per provare altri giorni basta sostituire `Date` prima di caricare l'app (per esempio con `node --require` di un file che sposta "oggi").
 - **Ogni test deve passare anche senza i dati di Marco.** Nella 1.8 `collegamento.js` e `lingue.js` passavano solo con il suo backup: è stato corretto nel pacchetto per Copilot (demo in italiano, con `demo: false`).
 - **`ponte/package.json`** (`"type": "module"`) esiste solo perché Node non avvisi sul file ES module.
+
+## Servizio e copia di sicurezza (1.11)
+
+- **L'indirizzo del servizio sta in `servizio.json`**, non nel codice: `build.py` lo inserisce in `T.SERVICE_URL` sostituendo `"__SERVICE_URL__";`. Se resta vuoto un telefono nuovo non ha copia automatica né "Ritrova i miei dati".
+- **I test non devono mai usare l'indirizzo vero.** Il build contiene quello di `servizio.json`: ogni test che carica `docs/index.html` sostituisce `T.SERVICE_URL` (vuoto, oppure finto in `copia.js`). Altrimenti un test lanciato sul PC di Marco scriverebbe copie e famiglie nel suo spazio KV vero.
+- **Mai rete vera nei test.** Dall'app aperta come file (`file:`) `T.hasService` è falso; i test con `https:` sostituiscono `fetch` (servizio vero con KV simulato). `tests/lingue.js` fa fallire ogni `fetch`.
+- **Dopo un `await` lo stato può essere cambiato** (ripristino, Ricomincia da zero, stato ricaricato da un'altra finestra): la copia automatica salva solo se `A.S === S`, altrimenti riscriverebbe lo stato vecchio.
+- **Il backup su file non porta il codice di recupero** (né le chiavi della famiglia): chi ripristina un file tiene la copia del suo telefono. Altrimenti due telefoni scriverebbero sulla stessa copia.
+- **La copia di sicurezza porta la famiglia.** Al ripristino la base dell'allineamento diventa lo stato ripristinato, così al primo allineamento vince la copia condivisa (le modifiche degli altri telefoni dopo la copia non si perdono).
+- **Lo spazio KV è condiviso**: `bk:` (copie) e `fam:` (famiglie). Nei test conta solo il prefisso che serve.
+- **`T.add` traduce le stringhe**: un testo già tradotto passato come figlio viene cercato di nuovo nel dizionario. Non è un problema, ma i test delle lingue filtrano i valori già tradotti.
+- **`PasswordCredential.store` non dice se l'utente ha toccato Salva**: per questo l'app chiede conferma prima di considerare il codice al sicuro.
+

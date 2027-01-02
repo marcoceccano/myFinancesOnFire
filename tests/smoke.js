@@ -5,7 +5,7 @@ const fs = require("fs"), path = require("path");
 const stub = require("./dom-stub.js");
 const [, , htmlPath, revPath, ubsPath] = process.argv;
 const html = fs.readFileSync(htmlPath, "utf8");
-const js = html.split("<script>")[1].split("</script>")[0];
+const js = html.split("<script>")[1].split("</script>")[0].replace(/T\.SERVICE_URL = "[^"]*";/, 'T.SERVICE_URL = "";') /* i test non usano mai il servizio vero di servizio.json */;
 global.document = stub.document; global.window = global; global.location = { protocol: "file:", hostname: "" };
 global.history = { length: 1, pushState() { }, replaceState() { }, back() { } };
 global.scrollTo = () => { }; global.addEventListener = () => { };
@@ -26,6 +26,10 @@ const tapLi = async (root, label) => { const it = root.querySelectorAll("div.li.
 const tab = async t => { $("tabs").children.find(b => b.dataset.tab === t).click(); await wait(400); };
 const fileBuf = p => { const b = fs.readFileSync(p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
 const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if (!cond) process.exitCode = 1; };
+/* 1.12: dito che scorre su un elemento (dx verso destra se positivo, dy verso il basso) */
+const swipe = async (el, dx, dy) => { dy = dy || 0; const p = (x, y) => [{ clientX: x, clientY: y }];
+  el.dispatch("touchstart", { touches: p(200, 300) }); el.dispatch("touchmove", { touches: p(200 + dx / 3, 300 + dy / 3) }); el.dispatch("touchmove", { touches: p(200 + dx, 300 + dy) });
+  el.dispatch("touchend", { touches: [], changedTouches: p(200 + dx, 300 + dy) }); await wait(150); };
 
 (async () => {
   eval(js);
@@ -70,6 +74,25 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
     const row = $("sheetBody").querySelectorAll("div.li.tap")[0];
     if (row) { row.dispatch("click"); await wait(); check(txt($("sheetBody")).includes("Modifica movimento") && !/Vacanza/.test(txt($("sheetBody"))), "home: dal giorno si modifica un movimento (senza la scelta vacanza)"); }
     T.closeSheet(); }
+  /* 1.12: scorrendo di lato si cambia settimana, sia sul Budget settimanale sia sul Giorno per giorno */
+  { const S = T.A.S, cov = T.coverage(S), thisWeek = T.weekStart(T.today());
+    const ws0 = T.A.ui.week || (S.txs.some(t => t.flow === "spesa" && t.d >= thisWeek) ? thisWeek : T.weekStart(cov.to)), w1 = T.addDays(ws0, -7);
+    const shows = (el, ws) => txt(el).includes(T.fmt.dateShort(ws) + " - " + T.fmt.dateShort(T.addDays(ws, 6)));
+    check($("weekCard").classList.contains("swipe") && $("dayCard").classList.contains("swipe") && shows($("weekCard"), ws0), "home 1.12: settimana e giorno per giorno si scorrono di lato");
+    await swipe($("weekCard"), 120);
+    check(T.A.ui.week === w1 && shows($("weekCard"), w1) && shows($("dayCard"), w1) && $("weekCard").classList.contains("slide-prev") && $("dayCard").classList.contains("slide-prev"), "home 1.12: verso destra la settimana precedente (" + w1 + "), in tutti e due i riquadri");
+    await swipe($("dayCard"), -120);
+    check(T.A.ui.week === ws0 && shows($("weekCard"), ws0) && shows($("dayCard"), ws0) && $("dayCard").classList.contains("slide-next"), "home 1.12: verso sinistra sul giorno per giorno la settimana successiva");
+    await swipe($("weekCard"), 25, -160); await swipe($("dayCard"), -20); await swipe($("weekCard"), 8, 4);
+    check(T.A.ui.week === ws0 && $("weekCard").style.transform === "", "home 1.12: scorrere in verticale o di poco non cambia settimana");
+    T.A.ui.week = thisWeek; T.A.render(); await wait(100);
+    const cur = $("weekCard"); await swipe(cur, -150);
+    check(T.A.ui.week === thisWeek && $("weekCard") === cur && cur.style.transform === "" && !cur.classList.contains("dragging"), "home 1.12: oltre questa settimana non si va, il riquadro torna al suo posto");
+    $("weekCard").querySelectorAll("button")[0].click(); await wait(100);
+    check(T.A.ui.week === T.addDays(thisWeek, -7) && $("weekCard").classList.contains("slide-prev"), "home 1.12: anche la freccia fa entrare la settimana dal lato giusto");
+    T.A.render(); await wait(50);
+    check(!$("weekCard").classList.contains("slide-prev"), "home 1.12: l'entrata laterale solo una volta, non a ogni aggiornamento");
+    T.A.ui.week = null; T.A.render(); await wait(100); }
   /* 1.10: vista del mese intero, giorno per giorno */
   { await tap($("dayView"), "Mese"); await wait(200);
     const dc = $("dayCard"), hits = dc.querySelectorAll("rect.hit"), nav = txt(dc.querySelector("#monthNav"));
@@ -80,6 +103,17 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
     check(!$("sheet").hidden && /tetto di/.test(txt($("sheetBody"))), "home: dal mese si apre il pannello del giorno"); T.closeSheet();
     dc.querySelector("#monthNav").querySelectorAll("button")[0].click(); await wait(200);
     check(txt($("dayCard").querySelector("#monthNav")).includes(T.fmt.month(T.addMonths(mk, -1))) && $("dayCard").querySelectorAll("rect.hit").length >= 28, "home: mese precedente, tutti i giorni");
+    /* 1.12: nella vista Mese lo scorrimento sul giorno per giorno cambia mese, quello sulla settimana cambia settimana */
+    await swipe($("dayCard"), -120);
+    check(T.A.ui.dayMonth === mk && txt($("dayCard").querySelector("#monthNav")).includes(T.fmt.month(mk)) && $("dayCard").classList.contains("slide-next") && !$("weekCard").classList.contains("slide-next"), "home 1.12: vista Mese, verso sinistra il mese successivo (" + mk + ")");
+    await swipe($("dayCard"), 120);
+    check(T.A.ui.dayMonth === T.addMonths(mk, -1) && $("dayCard").classList.contains("slide-prev"), "home 1.12: vista Mese, verso destra il mese precedente");
+    T.A.ui.dayMonth = T.today().slice(0, 7); T.A.render(); await wait(100);
+    { const m0 = T.A.ui.dayMonth; await swipe($("dayCard"), -150);
+      check(T.A.ui.dayMonth === m0 && $("dayCard").style.transform === "", "home 1.12: vista Mese, oltre questo mese non si va"); }
+    { const wb = T.A.ui.week; await swipe($("weekCard"), 120);
+      check(T.A.dayView() === "mese" && T.A.ui.week && T.A.ui.week !== wb && $("weekCard").classList.contains("slide-prev") && !$("dayCard").classList.contains("slide-prev"), "home 1.12: vista Mese, il riquadro della settimana scorre per conto suo");
+      T.A.ui.week = null; T.A.ui.dayMonth = null; T.A.render(); await wait(100); }
     await tap($("dayView"), "Settimana"); await wait(200);
     check(T.A.dayView() === "sett" && $("dayCard").querySelectorAll("rect.hit").length <= 7, "home: ritorno alla settimana"); }
   $("fireCard").dispatch("click"); await wait(900);
@@ -98,17 +132,23 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
     check(txt($("fanCard").querySelector("div.readout")) !== before && /mediana/.test(txt($("fanCard"))), "fire: tocco sul grafico del patrimonio mostra i valori");
     F.retireAge = null; T.A.save(); }
   await tab("spese"); await wait(300);
+  /* il grafico dipende dalla lunghezza del periodo (A.buckets): a gennaio "Da inizio anno" ha pochi giorni, fino ad aprile poche settimane */
+  const granOf = p => { const n = T.daysBetween(p.from, p.to) + 1; return n <= 35 ? "Giorno per giorno" : n <= 120 ? "Settimana per settimana" : "Mese per mese"; };
   { const v = txt($("view"));
-    check(!/Ultime 8 settimane/.test(v) && !/Giorni della settimana/.test(v) && /Da inizio anno/.test(v) && /Mese per mese|Settimana per settimana/.test(v), "spese: periodo in testa, senza 8 settimane e giorni della settimana");
+    check(!/Ultime 8 settimane/.test(v) && !/Giorni della settimana/.test(v) && /Da inizio anno/.test(v) && v.includes(granOf(T.A.period())), "spese: periodo in testa, senza 8 settimane e giorni della settimana");
     await tap($("periodCard"), "Mese precedente"); await wait(200);
     const p = T.A.period();
     check(p.key === "prec" && p.from.endsWith("-01") && /Giorno per giorno/.test(txt($("trendCard"))) && $("trendCard").querySelectorAll("rect.hit").length >= 28, "spese: mese precedente, grafico giorno per giorno");
     await tap($("periodCard"), "Personalizzato"); await wait(100);
-    let di = $("periodCard").querySelectorAll("input").filter(i => i.attributes.type === "date"); di[0].value = "2026-08-01"; di[0].dispatch("change"); await wait(100);
-    di = $("periodCard").querySelectorAll("input").filter(i => i.attributes.type === "date"); di[1].value = "2026-09-30"; di[1].dispatch("change"); await wait(100);
-    check(T.A.period().from === "2026-08-01" && T.A.period().to === "2026-09-30" && /Settimana per settimana/.test(txt($("trendCard"))), "spese: periodo personalizzato, grafico settimana per settimana");
+    /* due mesi interi dentro i dati di esempio (gli ultimi 6 mesi), qualunque sia la data di oggi */
+    const cm = T.addMonths(T.today().slice(0, 7), -4), cf = cm + "-01", ct = T.monthEnd(T.addMonths(cm, 1));
+    let di = $("periodCard").querySelectorAll("input").filter(i => i.attributes.type === "date"); di[0].value = cf; di[0].dispatch("change"); await wait(100);
+    di = $("periodCard").querySelectorAll("input").filter(i => i.attributes.type === "date"); di[1].value = ct; di[1].dispatch("change"); await wait(100);
+    check(T.A.period().from === cf && T.A.period().to === ct && /Settimana per settimana/.test(txt($("trendCard"))), "spese: periodo personalizzato, grafico settimana per settimana (" + cf + " - " + ct + ")");
     await tap($("periodCard"), "Da inizio anno"); await wait(100);
-    check(/Mese per mese/.test(txt($("trendCard"))) && T.A.period().from.endsWith("-01-01"), "spese: da inizio anno, grafico mese per mese");
+    check(txt($("trendCard")).includes(granOf(T.A.period())) && T.A.period().from.endsWith("-01-01"), "spese: da inizio anno, grafico " + granOf(T.A.period()).toLowerCase());
+    /* da gennaio ad aprile l'anno ha ancora pochi dati: i controlli che seguono usano gli ultimi 10 mesi (grafico mese per mese) */
+    if (granOf(T.A.period()) !== "Mese per mese") { T.A.ui.period = "custom"; T.A.ui.from = T.addDays(T.today(), -300); T.A.ui.to = T.today(); T.A.render(); await wait(150); }
     const tot0 = txt($("view").querySelector("div.kpis"));
     await tap($("periodCard"), "Con i costi fissi"); await wait(100);
     check(T.A.S.fixed.length > 0 && /di cui/.test(txt($("view").querySelector("div.kpis"))) && txt($("view").querySelector("div.kpis")) !== tot0 && /Costi fissi/.test(txt($("catCard"))), "spese: interruttore costi fissi (totale, ciambella, elenco)");
@@ -163,7 +203,7 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
   /* altro: sottoschermate */
   await tab("altro");
   check(!/Periodi di vacanza/.test(txt($("view"))), "altro: niente piu' periodi di vacanza");
-  for (const s of ["Profilo e reddito", "Costi fissi", "Categorie", "Regole degli esercenti", "Storico import", "Backup", "Privacy e informazioni"]) {
+  for (const s of ["Profilo e reddito", "Costi fissi", "Categorie", "Regole degli esercenti", "Storico import", "Copia di sicurezza", "Impostazioni avanzate", "Privacy e informazioni"]) {
     const it = $("view").querySelectorAll("div.li.tap").find(x => txt(x).startsWith(s)); it.dispatch("click"); await wait(100);
     check(txt($("view")).length > 25, "altro: " + s); T.A.go("altro"); await wait(50);
   }
@@ -172,7 +212,9 @@ const check = (cond, msg) => { console.log((cond ? "OK   " : "FAIL ") + msg); if
   check(downloads.some(d => /^myfinances-backup-/.test(d)), "backup scaricato");
   const bk = JSON.stringify(T.makeBackup(T.A.S));
   nextFile = { name: "b.json", buf: new TextEncoder().encode(bk).buffer };
-  T.A.go("altro", "backup"); await wait(); await tap($("view"), "Ripristina da file"); await wait(200); await tap($("sheetBody"), "Ripristina"); await wait(400);
+  T.A.go("altro", "copia"); await wait();
+  check(/Backup su file/.test(txt($("view"))) && /Con i dati di esempio la copia automatica e' spenta/.test(txt($("view"))), "copia di sicurezza: con i dati di esempio resta il backup su file");
+  await tap($("view"), "Ripristina da file"); await wait(200); await tap($("sheetBody"), "Ripristina"); await wait(400);
   check(T.A.S.txs.length > 200 && T.A.S.profile.onboarded, "ripristino del backup");
   /* import reali (facoltativi) */
   if (revPath) {

@@ -1,5 +1,7 @@
 # Collegamento automatico con Revolut: guida passo passo
 
+> **Dalla versione 1.11** il ponte è il **servizio myFinances** (vedi `GUIDA-SERVIZIO.md`) e il collegamento Revolut è una funzione personale di chi lo gestisce: Enable Banking gratuito legge solo i conti di chi registra l'applicazione. Indirizzo del servizio e codice di accesso sono in **Altro > Impostazioni avanzate**.
+
 Alla fine di questa guida i movimenti Revolut arrivano da soli in myFinances on FIRE, in sola lettura. Serve circa un'ora, una volta sola.
 
 ## Come funziona
@@ -99,13 +101,13 @@ Manca solo `APP_TOKEN`: e' giusto, lo aggiungi ora.
 
 Il codice di accesso e' la "password" tra l'app e il ponte. Lo generi sul telefono, cosi' non passa da altre parti.
 
-1. Apri myFinances on FIRE sul telefono: **Altro > Collegamento automatico Revolut**.
-2. Al punto **2 · Il tuo ponte** premi **Genera**, poi **Copia il codice**.
-3. Nello stesso punto incolla l'indirizzo del Worker (quello del passo 3a).
+1. Apri myFinances on FIRE sul telefono: **Altro > Impostazioni avanzate**.
+2. In **Codice di accesso personale** premi **Genera**, poi **Copia il codice**.
+3. Se l'app non ha già il servizio ("In uso: ..."), scrivi l'indirizzo del Worker in **Indirizzo del servizio** (quello del passo 3a; `https://` si aggiunge da solo).
 4. Sempre dal telefono apri `https://dash.cloudflare.com` nel browser, entra nel Worker `myfinances-ponte` > **Settings > Variables and Secrets** > **Add**:
    - nome `APP_TOKEN`, tipo **Secret**, valore: incolla il codice. Premi **Deploy**.
-5. Torna nell'app e premi **Verifica il ponte**. Devono comparire tutte spunte verdi:
-   - ponte raggiungibile e codice corretto;
+5. Torna nell'app e premi **Verifica il servizio**. Devono comparire tutte spunte verdi:
+   - servizio raggiungibile e aggiornato, indirizzo dell'app accettato, codice di accesso corretto;
    - applicazione Enable Banking in produzione e attiva;
    - indirizzo di ritorno corretto.
 
@@ -113,7 +115,7 @@ Se qualcosa e' rosso, il messaggio dice cosa correggere (vedi anche la tabella i
 
 ## Passo 5 · Collega Revolut (telefono, 2 minuti)
 
-1. Al punto **3 · Collega Revolut** lascia **Lituania** e premi **Collega Revolut**.
+1. In **Altro > Collegamento automatico Revolut**, al punto **2 · Collega Revolut**, lascia **Lituania** e premi **Collega Revolut**.
 2. Si apre Enable Banking e poi l'app Revolut: conferma l'accesso in sola lettura e seleziona i conti.
 3. Torni nell'app, che scarica i movimenti degli ultimi giorni. Quelli gia' importati con l'estratto vengono riconosciuti e non si duplicano.
 
@@ -133,7 +135,8 @@ Se alla fine ti trovi in una scheda di Chrome invece che nell'app installata, ch
 
 | Messaggio | Cosa fare |
 |---|---|
-| Il ponte non risponde | Controlla l'indirizzo del Worker (deve iniziare con `https://`) e la connessione. |
+| Il servizio non risponde | Controlla l'indirizzo del Worker in Impostazioni avanzate (`https://` si aggiunge da solo) e la connessione. |
+| Errore 405 | L'indirizzo non è quello del Worker (per esempio è quello dell'app su GitHub): deve finire con `workers.dev`. |
 | Il codice di accesso non corrisponde (APP_TOKEN) | Copia di nuovo il codice dall'app e reimpostalo in Cloudflare come Secret, poi Deploy. |
 | Il ponte non accetta richieste da questo indirizzo (ALLOWED_ORIGIN) | `ALLOWED_ORIGIN` deve essere esattamente `https://marcoceccano.github.io`, senza barra finale. |
 | Indirizzo di ritorno non corretto | Lo stesso indirizzo deve comparire nell'app (punto 1), in `REDIRECT_URL` e negli Allowed redirect URLs di Enable Banking. |
@@ -148,6 +151,6 @@ Se alla fine ti trovi in una scheda di Chrome invece che nell'app installata, ch
 - **Su GitHub** c'e' solo codice: niente chiavi, niente codici, niente movimenti. Il file `.gitignore` blocca i file `.pem`.
 - **La chiave privata** e' solo nel file .pem sul tuo PC e nel ponte (come Secret). Puoi cancellare il file dopo averlo copiato in Cloudflare, oppure conservarlo in un posto sicuro.
 - **Il codice di accesso** e' sull'app e nel ponte. Se perdi il telefono: in Cloudflare cambia `APP_TOKEN` con un valore qualsiasi e revoca l'accesso di Enable Banking dalle impostazioni di Revolut sulle app collegate.
-- **Il backup** dell'app contiene anche indirizzo del ponte e codice di accesso: tienilo privato come gia' fai.
+- **Il backup su file** dell'app contiene anche il codice di accesso: tienilo privato come gia' fai. La copia di sicurezza automatica lo contiene cifrato con il tuo codice di recupero.
 - **Il ponte** non salva movimenti e non puo' fare pagamenti: espone solo consenso, stato e lettura.
 - **Limiti di Cloudflare** (piano gratuito: 100'000 richieste al giorno) e di Enable Banking (modalita' ristretta gratuita, solo i tuoi conti): per l'uso personale non li raggiungerai. Se Enable Banking un giorno cambiasse le condizioni, l'import dell'estratto conto continua a funzionare.

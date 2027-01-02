@@ -32,6 +32,7 @@ const steps = [
   ["collegamento", "node", ["tests/collegamento.js", HTML, ...BK]],
   ["lingue", "node", ["tests/lingue.js", HTML, ...BK]],
   ["famiglia", "node", ["tests/famiglia.js", HTML, ...BK]],
+  ["copia", "node", ["tests/copia.js", HTML]],
   ["portafoglio", "node", ["tests/portafoglio.js", HTML, ...BK]]
 ];
 if (wantPersonal && !BK.length) console.log("Nessun backup trovato nella cartella \"Dati personali - NON pubblicare\": uso i dati inventati.\n");

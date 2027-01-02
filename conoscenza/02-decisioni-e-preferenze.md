@@ -13,14 +13,18 @@
 
 ## Principi del prodotto
 
-1. **I dati restano sul telefono.** Non c'è un server dell'app. L'unico server è il **ponte personale** dell'utente su Cloudflare, in sola lettura verso le banche. La copia della famiglia è cifrata sul telefono.
+1. **I dati restano sul telefono.** Dalla 1.11 c'è un solo servizio, il **servizio myFinances** (Cloudflare Worker di Marco), che custodisce solo copie **cifrate sul telefono**: la copia di sicurezza (chiave dal codice di recupero) e la copia della famiglia (chiave nel QR). Chi gestisce il servizio non può leggerle. Verso le banche resta in sola lettura.
+   - **Chi usa l'app non configura nulla** (decisione del 24.12: "immagina che la dia a mio padre"). Indirizzi, Cloudflare e codici stanno solo in Altro > Impostazioni avanzate.
+   - **Revolut automatico e Interactive Brokers restano personali** di chi gestisce il servizio: Enable Banking gratuito legge solo i conti di chi registra l'applicazione; per altri utenti servono contratto e costi.
+   - **Codice di recupero al posto delle 12 parole**: 24 caratteri (alfabeto di Crockford, 2 di controllo), più corto da scrivere, uguale in tutte le lingue, salvabile con un tocco in Google Password Manager.
 2. **App e dati separati.** Il codice è pubblicabile in qualsiasi momento. Un nuovo utente parte dalla configurazione guidata o dai dati di esempio.
 3. **Zero dipendenze, offline, veloce.** Un solo file HTML con JS e CSS dentro, più il service worker.
 4. **Tutto si tocca.** Ogni colonna, fetta, riga o grafico apre un dettaglio, di solito un foglio dal basso, da cui si va più a fondo (mese, categoria, movimento) e si torna "Indietro". Toccare non deve mai riportare in cima alla schermata.
 5. **Meno ma utile.** Marco toglie i grafici che non gli dicono niente: ha tolto "ultime 8 settimane" e "giorni della settimana" da Spese. Meglio pochi grafici con un messaggio chiaro, verde se va bene e rosso se va male.
 6. **Parole semplici.**
    - Testi in italiano corrente, frasi brevi, nessun gergo.
-   - Gli errori spiegano cosa fare (per esempio "Il token è scaduto: generane uno nuovo e aggiornalo nel ponte come IBKR_TOKEN").
+   - Gli errori spiegano cosa fare (per esempio "Il token è scaduto: generane uno nuovo e aggiornalo nel servizio come IBKR_TOKEN").
+   - Nelle schermate normali niente parole tecniche (ponte, Worker, Cloudflare, token): solo in Impostazioni avanzate.
    - Niente trattini lunghi.
 
 ## Scelte di interfaccia (con il motivo)

@@ -4,7 +4,8 @@ Con questo collegamento l'app mostra il conto Interactive Brokers: valore, posiz
 
 **Come funziona**
 - È solo lettura: l'app scarica un report, non può fare ordini né prelievi.
-- Il token resta nel tuo ponte Cloudflare, non nell'app.
+- Il token resta nel servizio myFinances (il Worker su Cloudflare), non nell'app.
+- È una funzione personale di chi gestisce il servizio: sul telefono serve il codice di accesso personale (**Altro > Impostazioni avanzate**).
 - I dati sono quelli di fine giornata: Interactive Brokers prepara i report dopo la chiusura.
 
 Ti servono circa 10 minuti, una volta sola. Fallo dal computer.
@@ -33,22 +34,22 @@ Ti servono circa 10 minuti, una volta sola. Fallo dal computer.
 2. Spunta **Flex Web Service Status** e premi **Save**.
 3. Imposta il token:
    - In **Should Expire After** scegli la durata più lunga disponibile.
-   - Lascia **vuoto** il campo **Valid For IP Address**. Il ponte usa indirizzi che cambiano.
+   - Lascia **vuoto** il campo **Valid For IP Address**. Il servizio usa indirizzi che cambiano.
    - Premi **Generate New Token** e copia il token.
 4. Annota la data di scadenza del token: l'app ti avviserà 14 giorni prima.
 
-Generare un token nuovo disattiva quello vecchio. Quando lo rinnovi, aggiornalo anche nel ponte (punto 3).
+Generare un token nuovo disattiva quello vecchio. Quando lo rinnovi, aggiornalo anche nel servizio (punto 3).
 
-## 3. Inseriscili nel ponte (Cloudflare)
+## 3. Inseriscili nel servizio (Cloudflare)
 
-1. Apri [dash.cloudflare.com](https://dash.cloudflare.com), poi **Workers & Pages**, e scegli il Worker del ponte.
+1. Apri [dash.cloudflare.com](https://dash.cloudflare.com), poi **Workers & Pages**, e scegli il Worker del servizio (quello di Marco si chiama `myfinances-bridge`).
 2. Vai su **Settings**, poi **Variables and Secrets**, e premi **Add**. Aggiungi due variabili:
    - `IBKR_TOKEN`: tipo **Secret**, valore il token.
    - `IBKR_QUERY_ID`: tipo **Text**, valore il Query ID (solo numeri).
 3. Premi **Deploy**.
-4. Aggiorna il codice del ponte:
+4. Se non l'hai già fatto, aggiorna il codice del servizio:
    - premi **Edit code**;
-   - cancella tutto e incolla il contenuto di `ponte/worker.js` di questa versione (ponte 1.2.0);
+   - cancella tutto e incolla il contenuto di `ponte/worker.js` di questa versione (servizio 2.0.0);
    - premi **Deploy**.
 
 Le altre variabili restano come sono.
@@ -70,11 +71,11 @@ Da lì in poi:
 
 | Messaggio | Cosa fare |
 |---|---|
-| Il token è scaduto / non è valido | Genera un token nuovo (punto 2) e aggiornalo nel ponte come `IBKR_TOKEN` (punto 3). |
+| Il token è scaduto / non è valido | Genera un token nuovo (punto 2) e aggiornalo nel servizio come `IBKR_TOKEN` (punto 3). |
 | Il numero della Flex Query non è valido | Controlla `IBKR_QUERY_ID`: deve essere il numero di una **Activity** Flex Query. |
 | Interactive Brokers sta ancora preparando il report | Normale soprattutto al mattino: riprova dopo qualche minuto. |
-| Nel ponte mancano IBKR_TOKEN e IBKR_QUERY_ID | Ripeti il punto 3 e ricordati di premere Deploy. |
-| Il ponte è di una versione precedente | Incolla il nuovo `ponte/worker.js` e premi Deploy. |
+| Nel servizio mancano IBKR_TOKEN e IBKR_QUERY_ID | Ripeti il punto 3 e ricordati di premere Deploy. |
+| Il servizio è di una versione precedente | Incolla il nuovo `ponte/worker.js` e premi Deploy. |
 | Il token è limitato a un indirizzo IP | Genera un token nuovo lasciando vuoto il campo IP. |
 | Manca il cambio USD (o un'altra valuta) | Il conto ha una valuta base diversa da quella dell'app: inserisci il cambio in **Altro**, poi **Profilo e reddito**. |
 

@@ -2,7 +2,7 @@
 "use strict";
 (function () {
 const h = T.h;
-const A = T.A = { S: null, view: "home", sub: null, ui: { months: null, cat: null, q: "", page: 0, flow: "spesa", week: null, dayMonth: null }, fire: { key: "", res: null, busy: false } };
+const A = T.A = { S: null, view: "home", sub: null, ui: { months: null, cat: null, q: "", page: 0, flow: "spesa", week: null, dayMonth: null, slide: null }, fire: { key: "", res: null, busy: false } };
 
 A.save = () => T.save(A.S);
 A.changed = () => { A.fire.key = ""; A.save(); A.render(); };
@@ -133,6 +133,11 @@ A.daySheet = (day, back) => {
 /* ---------- HOME ---------- */
 A.renderHome = main => {
   const S = A.S, pic = T.picture(S), cov = T.coverage(S);
+  /* 1.12: dopo un cambio di settimana o di mese il riquadro nuovo entra dal lato giusto (una volta sola) */
+  const slide = A.ui.slide; A.ui.slide = null;
+  const slideIn = (el, what) => { if (slide && slide.what === what) el.classList.add(slide.dir < 0 ? "slide-prev" : "slide-next"); };
+  /* 1.11: finche' il codice di recupero non e' al sicuro, lo ricorda per primo */
+  if (A.cloudNeedsSave && A.cloudNeedsSave(S)) main.appendChild(A.cloudCard());
   if (!cov) {
     main.appendChild(h("div.card", h("h2", T.tr("Primo passo")), h("p", T.tr("Importa l'estratto conto della carta che usi per le spese di tutti i giorni (per esempio l'export Revolut). L'app lo legge sul telefono e lo divide in categorie.")),
       h("button.btn.primary.block", { type: "button", onclick: () => A.importFlow() }, T.icon("import"), T.tr("Importa un estratto conto"))));
@@ -144,15 +149,19 @@ A.renderHome = main => {
     const isCurrent = ws === thisWeek, past = ws < thisWeek;
     const daysLeft = isCurrent ? 7 - T.daysBetween(ws, T.today()) : 0;
     const col = w.spent > cap ? "var(--bad)" : w.spent > cap * 0.85 ? "var(--warn)" : "var(--ok)";
+    /* 1.12: settimana precedente o successiva con le frecce oppure scorrendo di lato (mai oltre questa settimana) */
+    const goWeek = d => { if (d > 0 && ws >= thisWeek) return; A.ui.week = T.addDays(ws, 7 * d); A.ui.slide = { what: "week", dir: d }; A.render(); };
+    const weekSwipe = { prev: () => goWeek(-1), next: () => goWeek(1), canNext: () => ws < thisWeek };
     const nav = h("div.row.between",
-      h("button.btn.ghost", { type: "button", "aria-label": T.tr("Settimana precedente"), onclick: () => { A.ui.week = T.addDays(ws, -7); A.render(); } }, "\u2039"),
+      h("button.btn.ghost", { type: "button", "aria-label": T.tr("Settimana precedente"), onclick: () => goWeek(-1) }, "\u2039"),
       h("div", { style: { textAlign: "center" } }, h("div", { style: { fontWeight: 650 } }, isCurrent ? T.tr("Questa settimana") : past && !hasThis && ws === T.weekStart(cov.to) ? T.tr("Ultima settimana con dati") : T.tr("Settimana")), h("div.small.muted", T.fmt.dateShort(ws) + " - " + T.fmt.dateShort(w.end))),
-      h("button.btn.ghost", { type: "button", "aria-label": T.tr("Settimana successiva"), disabled: ws >= thisWeek, onclick: () => { A.ui.week = T.addDays(ws, 7); A.render(); } }, "\u203a"));
+      h("button.btn.ghost", { type: "button", "aria-label": T.tr("Settimana successiva"), disabled: ws >= thisWeek, onclick: () => goWeek(1) }, "\u203a"));
     const lines = [h("div.big", A.money(w.spent)), h("div.muted", T.tr("spesi su ") + A.money(cap))];
     if (left >= 0) lines.push(h("div.mid.ok", T.tr("Restano ") + A.money(left)), isCurrent && daysLeft > 0 ? h("div.small.muted", T.tr("per ") + daysLeft + (daysLeft === 1 ? T.tr(" giorno") : T.tr(" giorni")) + ": " + A.money(left / daysLeft) + T.tr(" al giorno")) : null);
     else lines.push(h("div.mid.bad", T.tr("Sforato di ") + A.money(-left)), h("div.small.muted", T.tr("la prossima settimana parte da ") + A.money(Math.max(0, cap + left))));
-    const card = h("div.card", h("h2", T.tr("Budget settimanale")), nav, h("div.ring-wrap", { style: { marginBlockStart: "8px" } }, T.ring(cap ? w.spent / cap : 0, cap ? T.fmt.pct(w.spent / cap) : "-", T.tr("del tetto"), col), h("div", lines)));
+    const card = h("div.card#weekCard", h("h2", T.tr("Budget settimanale")), nav, h("div.ring-wrap", { style: { marginBlockStart: "8px" } }, T.ring(cap ? w.spent / cap : 0, cap ? T.fmt.pct(w.spent / cap) : "-", T.tr("del tetto"), col), h("div", lines)));
     if (cov.to < T.addDays(T.today(), -6) && !T.bankConnected(S)) card.appendChild(h("div.note.warn", { style: { marginBlockStart: "10px" } }, T.tr("Ultimo movimento importato il ") + T.fmt.date(cov.to) + T.tr(". Importa l'estratto per aggiornare la settimana."), " ", h("button.btn.ghost", { type: "button", onclick: () => A.importFlow() }, T.tr("Importa"))));
+    T.swipe(card, weekSwipe); slideIn(card, "week");
     main.appendChild(card);
     /* giorno per giorno: la stessa settimana del riquadro sopra, oppure tutti i giorni del mese */
     const dv = A.dayView();
@@ -165,11 +174,13 @@ A.renderHome = main => {
       const hasCur = S.txs.some(t => t.flow === "spesa" && t.d.slice(0, 7) === curM);
       const dm = A.ui.dayMonth && A.ui.dayMonth <= curM && A.ui.dayMonth >= firstM ? A.ui.dayMonth : hasCur ? curM : cov.to.slice(0, 7);
       const days = T.monthDays(S, dm), n = days.length;
+      const goMonth = d => { const m = T.addMonths(dm, d); if (m < firstM || m > curM) return; A.ui.dayMonth = m; A.ui.slide = { what: "month", dir: d }; A.render(); };
       c2.appendChild(h("div.row.between", h("h2", { style: { margin: 0 } }, T.tr("Giorno per giorno")), vseg));
       c2.appendChild(h("div.row.between#monthNav", { style: { marginBlockStart: "6px" } },
-        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese precedente"), disabled: dm <= firstM, onclick: () => { A.ui.dayMonth = T.addMonths(dm, -1); A.render(); } }, "\u2039"),
+        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese precedente"), disabled: dm <= firstM, onclick: () => goMonth(-1) }, "\u2039"),
         h("div", { style: { textAlign: "center" } }, h("div", { style: { fontWeight: 650 } }, T.fmt.month(dm)), h("div.small.muted", T.fmt.dateShort(dm + "-01") + " - " + T.fmt.dateShort(days[n - 1].d))),
-        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese successivo"), disabled: dm >= curM, onclick: () => { A.ui.dayMonth = T.addMonths(dm, 1); A.render(); } }, "\u203a")));
+        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese successivo"), disabled: dm >= curM, onclick: () => goMonth(1) }, "\u203a")));
+      T.swipe(c2, { prev: () => goMonth(-1), next: () => goMonth(1), canPrev: () => dm > firstM, canNext: () => dm < curM }); slideIn(c2, "month");
       c2.appendChild(h("p.sub", T.tr("Tocca un giorno per vedere dove hai speso. La linea tratteggiata e' il tetto giornaliero.")));
       const dd = A.dayChartBlock(c2, days, d => A.daySheet(d));
       const capD = T.picture(S).weeklyCap / 7, live = dd.days.filter(d => !d.future && (d.d <= cov.to || T.bankConnected(S)));
@@ -184,6 +195,7 @@ A.renderHome = main => {
       c2.appendChild(h("div", { style: { fontWeight: 650, marginBlockStart: "6px" } }, (isCurrent ? T.tr("Questa settimana") : T.tr("Settimana")) + " \u00b7 " + T.fmt.dateShort(ws) + " - " + T.fmt.dateShort(w.end)));
       c2.appendChild(h("p.sub", T.tr("Tocca un giorno per vedere dove hai speso. La linea tratteggiata e' il tetto giornaliero.")));
       A.dayChartBlock(c2, T.weekDays(S, ws), d => A.daySheet(d));
+      T.swipe(c2, weekSwipe); slideIn(c2, "week");
     }
     /* mese */
     const mk = cov.to.slice(0, 7), agg = T.aggregate(S, { months: new Set([mk]) });
@@ -232,10 +244,11 @@ A.renderHome = main => {
   if (T.bankConnected(S) && T.bankExpired(S)) tips.push(h("div.li.tap", { onclick: () => A.startConnect() }, h("div.grow", h("div.t", T.tr("Ricollega Revolut")), h("div.d", T.tr("Il consenso e' scaduto il ") + T.fmt.date(B.validUntil.slice(0, 10)) + T.tr(": i movimenti non arrivano piu' da soli."))), h("span.pill.warn", T.tr("Scaduto"))));
   else if (T.bankConnected(S) && left != null && left < 14) tips.push(h("div.li.tap", { onclick: () => A.startConnect() }, h("div.grow", h("div.t", T.tr("Rinnova il collegamento Revolut")), h("div.d", T.tr("Scade tra ") + left + T.tr(" giorni, il ") + T.fmt.date(B.validUntil.slice(0, 10)) + T.tr(". Bastano due tocchi nell'app Revolut."))), h("span.pill.warn", T.tr("Presto"))));
   else if (T.bankConnected(S) && B.lastError) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "collega") }, h("div.grow", h("div.t", T.tr("Aggiornamento Revolut non riuscito")), h("div.d", B.lastError))));
-  else if (!T.bankConnected(S) && B.url) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "collega") }, h("div.grow", h("div.t", T.tr("Completa il collegamento Revolut")), h("div.d", T.tr("Manca il consenso nell'app Revolut")))));
-  { const P = S.portfolio; if (P && P.tokenUntil) { const dl = T.daysBetween(T.today(), P.tokenUntil); if (dl <= 14) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "ibkr") }, h("div.grow", h("div.t", dl < 0 ? T.tr("Il token di Interactive Brokers e' scaduto") : T.tr("Il token di Interactive Brokers scade tra {n} giorni", { n: dl })), h("div.d", T.tr("Generane uno nuovo e aggiornalo nel ponte (IBKR_TOKEN)"))))); } }
+  else if (!T.bankConnected(S) && T.privateAccess(S) && !A.isMember() && (B.lastSync || B.pendingState)) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "collega") }, h("div.grow", h("div.t", T.tr("Completa il collegamento Revolut")), h("div.d", T.tr("Manca il consenso nell'app Revolut")))));
+  { const P = S.portfolio; if (P && P.tokenUntil) { const dl = T.daysBetween(T.today(), P.tokenUntil); if (dl <= 14) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "ibkr") }, h("div.grow", h("div.t", dl < 0 ? T.tr("Il token di Interactive Brokers e' scaduto") : T.tr("Il token di Interactive Brokers scade tra {n} giorni", { n: dl })), h("div.d", T.tr("Generane uno nuovo e aggiornalo nel servizio (IBKR_TOKEN)"))))); } }
   if (S.family && S.family.gone) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "famiglia") }, h("div.grow", h("div.t", T.tr("La famiglia non e' piu' raggiungibile")), h("div.d", T.tr("Chiedi un QR nuovo oppure esci dalla famiglia")))));
-  if (S.txs.length && (!S.meta.lastBackup || T.daysBetween(S.meta.lastBackup.slice(0, 10), T.today()) > 30)) tips.push(h("div.li.tap", { onclick: () => A.exportBackup() }, h("div.grow", h("div.t", T.tr("Fai un backup")), h("div.d", S.meta.lastBackup ? T.tr("Ultimo il ") + T.fmt.date(S.meta.lastBackup.slice(0, 10)) : T.tr("Non ne hai ancora fatto uno. I dati sono solo su questo telefono."))), h("span.pill.warn", T.tr("Consigliato"))));
+  if (A.cloudOn && A.cloudOn(S)) { const C = S.cloud; if (C.lastError && (!C.lastAt || T.daysBetween(C.lastAt.slice(0, 10), T.today()) > 2)) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "copia") }, h("div.grow", h("div.t", T.tr("La copia di sicurezza non riesce")), h("div.d", C.lastError)), h("span.pill.warn", T.tr("Da vedere")))); }
+  else if (S.txs.length && (!S.meta.lastBackup || T.daysBetween(S.meta.lastBackup.slice(0, 10), T.today()) > 30)) tips.push(h("div.li.tap", { onclick: () => A.exportBackup() }, h("div.grow", h("div.t", T.tr("Fai un backup")), h("div.d", S.meta.lastBackup ? T.tr("Ultimo il ") + T.fmt.date(S.meta.lastBackup.slice(0, 10)) : T.tr("Non ne hai ancora fatto uno. I dati sono solo su questo telefono."))), h("span.pill.warn", T.tr("Consigliato"))));
   if (!pic.income) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "profilo") }, h("div.grow", h("div.t", T.tr("Inserisci il reddito netto mensile")), h("div.d", T.tr("Serve per il tasso di risparmio e per il FIRE")))));
   if (!S.fixed.length) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "fissi") }, h("div.grow", h("div.t", T.tr("Aggiungi i costi fissi")), h("div.d", T.tr("Affitto, cassa malati, leasing, bollette")))));
   if (tips.length) main.appendChild(h("div.card", h("h2", T.tr("Da fare")), h("div.list", tips)));

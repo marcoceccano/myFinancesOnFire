@@ -17,7 +17,8 @@ T.newState = () => ({
   rules: [], txs: [], vacations: [], fixed: [],
   budget: { preset: "attuale", vacationYear: 0, investMonthly: 0 },
   fire: clone(T.FIRE_DEFAULTS),
-  csvProfiles: [], imports: [], meta: { lastBackup: null, lastSaved: null, v14: true, v19: true, v110: true }, bank: T.bankDefaults(), family: null, portfolio: null
+  csvProfiles: [], imports: [], meta: { lastBackup: null, lastSaved: null, v14: true, v19: true, v110: true }, bank: T.bankDefaults(), family: null, portfolio: null,
+  cloud: null   /* copia di sicurezza automatica (17-cloud.js): il codice nasce alla fine della configurazione */
 });
 
 /* migrazioni future: ogni versione dello schema aggiunge un passo */
@@ -29,6 +30,11 @@ T.migrate = st => {
   st.fire = Object.assign(clone(T.FIRE_DEFAULTS), st.fire);
   st.budget = Object.assign(base.budget, st.budget);
   st.bank = Object.assign(T.bankDefaults(), st.bank || {});
+  /* 1.11: copia di sicurezza automatica; l'indirizzo del servizio si scrive senza spazi (https:// lo aggiunge l'app) */
+  if (st.cloud && typeof st.cloud === "object" && T.CLOUD_DEFAULTS) st.cloud = Object.assign({}, T.CLOUD_DEFAULTS, st.cloud);
+  if (st.bank.url) st.bank.url = String(st.bank.url).trim();
+  /* 1.11.1: un indirizzo salvato uguale a quello dell'app non serve: il telefono segue l'indirizzo dell'app (servizio.json), il codice di accesso resta */
+  if (st.bank.url && T.SERVICE_URL && T.normUrl && T.normUrl(st.bank.url) === T.normUrl(T.SERVICE_URL)) st.bank.url = "";
   /* 1.4: soglia FIRE predefinita al 90% e colori delle categorie nella nuova tavolozza */
   if (!st.meta.v14) {
     if (st.fire.confidence === 0.85) st.fire.confidence = 0.9;
@@ -143,8 +149,9 @@ T.save = (st, now) => {
 };
 
 /* backup: un solo file JSON, leggibile, che contiene tutto */
-/* il backup non contiene le chiavi della famiglia: chi ha il file non entra nella famiglia */
-T.makeBackup = st => ({ app: T.APP.id, kind: "backup", schema: T.APP.schema, version: T.APP.version, exported: new Date().toISOString(), state: Object.assign({}, st, { family: null }) });
+/* il backup su file non contiene le chiavi della famiglia (chi ha il file non entra nella famiglia)
+   ne' il codice della copia di sicurezza (chi ripristina il file su un altro telefono tiene la copia di quel telefono) */
+T.makeBackup = st => ({ app: T.APP.id, kind: "backup", schema: T.APP.schema, version: T.APP.version, exported: new Date().toISOString(), state: Object.assign({}, st, { family: null, cloud: null }) });
 T.readBackup = obj => {
   if (!obj || !(obj.app === T.APP.id || obj.app === "traguardo") || !obj.state) throw new Error(T.tr("Questo file non e' un backup di ") + T.APP.name);
   if ((obj.schema || 1) > T.APP.schema) throw new Error(T.tr("Il backup arriva da una versione piu' recente dell'app: aggiorna l'app e riprova"));

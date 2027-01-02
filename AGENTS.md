@@ -30,6 +30,7 @@ Non ci sono dipendenze da installare: niente `npm install`. Gli script di `packa
 - `src/styles.css` è lo stile Bosco, con tema chiaro e scuro.
 - `src/static/` contiene manifest, service worker, icone e pagine privacy e termini.
 - `src/fonts/` contiene il carattere Rubik (OFL).
-- `ponte/worker.js` è il Cloudflare Worker: Enable Banking, famiglia (KV) e Interactive Brokers (Flex).
+- `ponte/worker.js` è il servizio myFinances (Cloudflare Worker, uno per tutti): copie di sicurezza e famiglia senza codice; Enable Banking e Interactive Brokers con `APP_TOKEN`. L'indirizzo sta in `servizio.json` (lo legge `build.py`).
+- Chi usa l'app non deve configurare nulla: parole tecniche (ponte, Worker, Cloudflare, token) solo in Altro > Impostazioni avanzate.
 - `tests/` contiene i test in Node con un DOM minimo (`dom-stub.js`) e le fixture inventate.
 - `conoscenza/` contiene storia, decisioni, integrazioni, trappole e roadmap verso l'app nativa.

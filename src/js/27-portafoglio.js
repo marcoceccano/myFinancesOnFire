@@ -27,7 +27,7 @@ A.pfSync = async silent => {
 };
 A.pfAutoSync = () => {
   const S = A.S, P = S && S.portfolio;
-  if (!P || !P.auto || A._pfBusy || !S.bank || !S.bank.url || !S.bank.token) return;
+  if (!P || !P.auto || A._pfBusy || !T.privateAccess(S)) return;
   const last = Math.max(P.lastSync ? Date.parse(P.lastSync) : 0, P.lastTry ? Date.parse(P.lastTry) : 0);
   if (last && Date.now() - last < 12 * 3600e3) return;
   if (!P.lastSync && !P.date) return;   /* prima volta: solo dal pulsante */
@@ -363,10 +363,14 @@ A.groupSheet = (title, items, cash) => {
 A.renderIbkr = card => {
   const S = A.S, P = S.portfolio, B = S.bank, member = A.isMember && A.isMember();
   card.appendChild(h("h2", T.tr("Interactive Brokers")));
-  card.appendChild(h("p.sub", T.tr("Posizioni, liquidita', valore nel tempo e dividendi dal report Flex di Interactive Brokers, in sola lettura. Il token resta nel tuo ponte. La guida completa e' nel file GUIDA-INTERACTIVE-BROKERS.md.")));
+  card.appendChild(h("p.sub", T.tr("Posizioni, liquidita', valore nel tempo e dividendi dal report Flex di Interactive Brokers, in sola lettura. Il token resta nel servizio myFinances (Worker su Cloudflare). La guida completa e' nel file GUIDA-INTERACTIVE-BROKERS.md.")));
   if (T.pfHas(S)) card.appendChild(h("div.note" + (P.lastError ? ".warn" : ""), h("b", T.tr("Collegato")), h("div", T.tr("Dati al {d}, aggiornato {t}", { d: T.fmt.date(P.date), t: A.relTime(P.lastSync) })), P.lastError ? h("div.bad", P.lastError) : null));
   else if (P && P.lastError) card.appendChild(h("div.note.warn", P.lastError));
-  if (!B.url || !B.token) { card.appendChild(h("div.note.warn", T.tr("Serve il ponte: configuralo prima in Collegamento automatico."))); return; }
+  if (!T.privateAccess(S)) {
+    card.appendChild(h("div.note.warn", T.tr("Interactive Brokers usa le funzioni personali del servizio myFinances: serve il codice di accesso personale.")));
+    card.appendChild(h("button.btn", { type: "button", style: { marginBlockStart: "10px" }, onclick: () => A.go("altro", "avanzate") }, T.tr("Apri le impostazioni avanzate")));
+    return;
+  }
   if (!member) {
     const steps = [
       [T.tr("1 \u00b7 Crea la Flex Query"), [T.tr("In Interactive Brokers: Performance & Reports, poi Flex Queries, poi + accanto a Activity Flex Query."),
@@ -374,8 +378,8 @@ A.renderIbkr = card => {
         T.tr("Formato XML, periodo Last 365 Calendar Days. Salva e annota il numero (Query ID).")]],
       [T.tr("2 \u00b7 Attiva il Flex Web Service"), [T.tr("Flex Queries, poi Flex Web Service Configuration: attivalo, scegli la scadenza piu' lunga, lascia vuoto il campo IP e genera il token."),
         T.tr("Il token scade: segna qui sotto la data, l'app ti avvisa 14 giorni prima.")]],
-      [T.tr("3 \u00b7 Inseriscili nel ponte"), [T.tr("In Cloudflare, Worker del ponte, Settings, Variables and Secrets: IBKR_TOKEN (Secret) con il token e IBKR_QUERY_ID (Text) con il numero."),
-        T.tr("Incolla il nuovo ponte/worker.js (versione 1.2.0) e premi Deploy.")]]];
+      [T.tr("3 \u00b7 Inseriscili nel servizio"), [T.tr("In Cloudflare, Worker del servizio myFinances, Settings, Variables and Secrets: IBKR_TOKEN (Secret) con il token e IBKR_QUERY_ID (Text) con il numero."),
+        T.tr("Poi premi Deploy: il servizio deve essere alla versione 2.0.0 (file ponte/worker.js).")]]];
     for (const [t, lines] of steps) card.appendChild(h("details.acc", { open: T.pfHas(S) ? null : "" }, h("summary", t), h("div.acc-in", lines.map(l => h("p.small", l)))));
     const tu = h("input", { type: "date", value: (P && P.tokenUntil) || "", "aria-label": T.tr("Il token scade il") });
     tu.addEventListener("change", () => { S.portfolio = S.portfolio || T.pfDefaults(); S.portfolio.tokenUntil = tu.value || null; A.save(); });
@@ -388,7 +392,7 @@ A.renderIbkr = card => {
   if (P) {
     card.appendChild(h("label.row", { style: { marginBlock: "12px 4px" } }, h("input", { type: "checkbox", checked: P.auto !== false, onchange: e => { P.auto = e.target.checked; A.save(); } }), T.tr("Aggiorna da solo all'apertura (al massimo ogni 12 ore)")));
     if (!member && T.pfHas(S)) card.appendChild(h("button.btn.danger", { type: "button", style: { marginBlockStart: "8px" }, onclick: async () => {
-      if (!(await T.confirm(T.tr("Togliere il portafoglio?"), T.tr("Posizioni e storico vengono cancellati dall'app. Il FIRE torna al valore inserito a mano. Il token resta nel ponte finche' non lo togli tu."), T.tr("Togli"), true))) return;
+      if (!(await T.confirm(T.tr("Togliere il portafoglio?"), T.tr("Posizioni e storico vengono cancellati dall'app. Il FIRE torna al valore inserito a mano. Il token resta nel servizio finche' non lo togli tu."), T.tr("Togli"), true))) return;
       if (S.fire.ibkrLink) { S.fire.investable = Math.round(T.investableNow(S)); S.fire.ibkrLink = false; }
       S.portfolio = null; A.fire.key = ""; A.save(); A.render();
     } }, T.tr("Togli il portafoglio")));

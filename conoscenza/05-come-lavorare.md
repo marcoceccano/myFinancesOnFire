@@ -45,7 +45,7 @@ Su Windows PowerShell, per un file preciso: `$env:MFOF_BACKUP="..\Dati personali
 - **Modifiche piccole.** Commit su `main` con `docs/` ricostruita e i test verdi.
 - **Lavori grandi** (app nativa, un nuovo modello dei dati): un ramo e una pull request. Copilot cloud agent può aprirla da un'issue.
 - **Prima di ogni commit** controlla che non entrino file personali. Il `.gitignore` blocca backup, xlsx, pdf, csv, xml (tranne le fixture), chiavi e `.dev.vars`.
-- **Ponte.** Oggi Marco lo aggiorna incollandolo in Cloudflare. Volendo si può passare a `wrangler deploy`: serve un `wrangler.toml` in `ponte/` e i segreti con `wrangler secret put`. In quel caso documentalo nella guida.
+- **Servizio (ponte).** Oggi Marco lo aggiorna incollandolo in Cloudflare (`GUIDA-SERVIZIO.md`). Il suo indirizzo sta in `servizio.json`: se cambia, ricostruisci con `build.py`. Volendo si può passare a `wrangler deploy`: serve un `wrangler.toml` in `ponte/` e i segreti con `wrangler secret put`. In quel caso documentalo nella guida.
 
 ## Aggiungere una funzione: lista di controllo
 

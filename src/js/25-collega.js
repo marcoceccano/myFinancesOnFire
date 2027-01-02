@@ -75,11 +75,11 @@ A.disconnect = async () => {
   await T.save(S, true); T.toast(T.tr("Revolut scollegato")); A.render();
 };
 
-/* schermata */
+/* schermata del collegamento Revolut (solo con il codice di accesso personale) */
 A.renderCollega = card => {
   const S = A.S, B = S.bank, on = T.bankConnected(S), exp = T.bankExpired(S), left = T.bankDaysLeft(S);
   card.appendChild(h("h2", T.tr("Collegamento automatico Revolut")));
-  card.appendChild(h("p.sub", T.tr("I movimenti arrivano da soli, in sola lettura, tramite Enable Banking e il tuo ponte personale. L'import dei file resta sempre disponibile.")));
+  card.appendChild(h("p.sub", T.tr("I movimenti arrivano da soli, in sola lettura, tramite Enable Banking e le funzioni personali del servizio myFinances. L'import dei file resta sempre disponibile.")));
   const member = A.isMember && A.isMember();
   if (member) card.appendChild(h("div.note", { style: { marginBlockEnd: "10px" } }, T.tr("Il collegamento Revolut e' di {n} e arriva con la famiglia: qui puoi aggiornare i movimenti. Il consenso lo rinnova {n} dal suo telefono.", { n: A.masterName() })));
   /* stato */
@@ -92,46 +92,95 @@ A.renderCollega = card => {
     card.appendChild(h("label.row", { style: { marginBlock: "10px" } }, h("input", { type: "checkbox", checked: B.auto, onchange: e => { B.auto = e.target.checked; A.save(); } }), T.tr("Aggiorna da solo all'apertura (al massimo ogni 4 ore)")));
     card.appendChild(h("div.row.wrap", h("button.btn.primary", { type: "button", disabled: !!A._syncing || exp, onclick: () => A.syncNow(false) }, A._syncing ? T.tr("Aggiornamento...") : T.tr("Aggiorna ora")),
       member ? null : h("button.btn", { type: "button", onclick: () => A.startConnect() }, exp ? T.tr("Ricollega Revolut") : T.tr("Rinnova il consenso")), member ? null : h("button.btn.danger", { type: "button", onclick: () => A.disconnect() }, T.tr("Scollega"))));
-  } else card.appendChild(h("div.note", member ? T.tr("Revolut non e' collegato in questo momento: lo collega {n} dal suo telefono.", { n: A.masterName() }) : T.tr("Non collegato. Segui i 3 passi qui sotto (la guida completa e' nel file GUIDA-COLLEGAMENTO-REVOLUT.md del progetto).")));
+  } else card.appendChild(h("div.note", member ? T.tr("Revolut non e' collegato in questo momento: lo collega {n} dal suo telefono.", { n: A.masterName() }) : T.tr("Non collegato. Segui i 2 passi qui sotto (la guida completa e' nel file GUIDA-COLLEGAMENTO-REVOLUT.md del progetto).")));
   if (member) return;
+  if (!T.privateAccess(S)) {
+    card.appendChild(h("div.note.warn", { style: { marginBlockStart: "10px" } }, T.tr("Serve il codice di accesso personale del servizio myFinances.")));
+    card.appendChild(h("button.btn", { type: "button", style: { marginBlockStart: "10px" }, onclick: () => A.go("altro", "avanzate") }, T.tr("Apri le impostazioni avanzate")));
+    return;
+  }
 
   /* passo 1: indirizzo dell'app */
   const url = A.appUrl();
   card.appendChild(h("details.acc", { open: on ? null : "" }, h("summary", T.tr("1 \u00b7 Indirizzo di questa app")), h("div.acc-in",
-    h("p.small.muted", T.tr("Serve in due posti: su Enable Banking (Allowed redirect URLs) e nel ponte (REDIRECT_URL). Per ALLOWED_ORIGIN usa solo la parte iniziale.")),
+    h("p.small.muted", T.tr("Serve in due posti: su Enable Banking (Allowed redirect URLs) e nel servizio (REDIRECT_URL). Per ALLOWED_ORIGIN usa solo la parte iniziale.")),
     h("div.field", h("label", "REDIRECT_URL"), h("div.row", h("input", { type: "text", value: url, readonly: true }), h("button.btn", { type: "button", onclick: () => copy(url, T.tr("Indirizzo")) }, T.tr("Copia")))),
     h("div.field", h("label", "ALLOWED_ORIGIN"), h("div.row", h("input", { type: "text", value: location.origin, readonly: true }), h("button.btn", { type: "button", onclick: () => copy(location.origin, T.tr("Origine")) }, T.tr("Copia")))),
     /^https:/.test(location.protocol) ? null : h("div.note.warn", T.tr("L'app e' aperta da un file locale: il collegamento funziona solo dalla versione pubblicata su https.")))));
 
-  /* passo 2: ponte */
-  const res = h("div");
-  card.appendChild(h("details.acc", { open: on ? null : "" }, h("summary", T.tr("2 \u00b7 Il tuo ponte (Cloudflare)")), h("div.acc-in",
-    T.textField(T.tr("Indirizzo del ponte"), B.url, v => { B.url = v.trim(); A.save(); }, { ph: "https://myfinances-ponte.tuonome.workers.dev", hint: T.tr("Lo trovi in Cloudflare, nella pagina del Worker.") }),
-    h("div.field", h("label", T.tr("Codice di accesso (APP_TOKEN)")),
-      h("div.row", h("input", { type: "text", value: B.token, "aria-label": T.tr("Codice di accesso"), oninput: e => { B.token = e.target.value.trim(); A.save(); } }),
-        h("button.btn", { type: "button", onclick: async () => { if (B.token && !(await T.confirm(T.tr("Generare un nuovo codice?"), T.tr("Dovrai incollare il nuovo codice anche nel ponte (APP_TOKEN), altrimenti il collegamento smette di funzionare."), T.tr("Genera")))) return; B.token = T.randomToken(32); A.save(); A.render(); } }, T.tr("Genera"))),
-      h("div.row", { style: { marginBlockStart: "6px" } }, h("button.btn", { type: "button", disabled: !B.token, onclick: () => copy(B.token, T.tr("Codice")) }, T.tr("Copia il codice")), h("span.small.muted", T.tr("da incollare in Cloudflare come APP_TOKEN")))),
-    h("button.btn.primary", { type: "button", onclick: async () => {
-      T.clear(res); res.appendChild(h("div.row", h("span.spinner"), h("span.muted", T.tr("Verifica..."))));
-      try {
-        const d = await T.bankCall(S, "/check", {});
-        T.clear(res);
-        const line = (okv, txt) => h("div", (okv ? "\u2705 " : "\u274c ") + txt);
-        res.appendChild(h("div.note", line(true, T.tr("Ponte raggiungibile e codice corretto")), line(true, T.tr("Applicazione Enable Banking: ") + (d.name || "") + " (" + (d.environment || "") + ")"),
-          line(d.environment === "PRODUCTION", T.tr("Ambiente di produzione") + (d.environment === "PRODUCTION" ? "" : T.tr(": registra l'app in PRODUCTION, non in SANDBOX"))),
-          (() => { const v = d.version || "", okv = !!v && T.verCmp(v, T.BRIDGE_VERSION) >= 0;
-            return line(okv, okv ? T.tr("Versione del ponte: {v} (aggiornata)", { v }) : T.tr("Versione del ponte: {v}. Aggiorna alla {n}: in Cloudflare incolla il nuovo ponte/worker.js e premi Deploy.", { v: v || "?", n: T.BRIDGE_VERSION })); })(),
-          line(!!d.ibkr, d.ibkr ? T.tr("Interactive Brokers configurato") : T.tr("Interactive Brokers non configurato (facoltativo)")),
-          line(!!d.family, d.family ? T.tr("Spazio per la famiglia pronto") : T.tr("Spazio per la famiglia assente (serve solo se vuoi condividere con un altro telefono)")),
-          line(!!d.active, d.active ? T.tr("Applicazione attiva") : T.tr("Applicazione non ancora attiva: nel Control Panel usa \u00abActivate by linking accounts\u00bb")),
-          line(!!d.redirect_ok && d.redirect_url === url, d.redirect_ok && d.redirect_url === url ? T.tr("Indirizzo di ritorno corretto") : T.tr("Indirizzo di ritorno: nel ponte c'e' \u00ab") + (d.redirect_url || "") + T.tr("\u00bb, l'app e' su \u00ab") + url + T.tr("\u00bb e su Enable Banking deve esserci lo stesso indirizzo"))));
-      } catch (e) { T.clear(res); res.appendChild(h("div.note.warn", e.message)); }
-    } }, T.tr("Verifica il ponte")), res)));
-
-  /* passo 3: banca */
-  card.appendChild(h("details.acc", { open: on ? null : "" }, h("summary", T.tr("3 \u00b7 Collega Revolut")), h("div.acc-in",
+  /* passo 2: banca */
+  card.appendChild(h("details.acc", { open: on ? null : "" }, h("summary", T.tr("2 \u00b7 Collega Revolut")), h("div.acc-in",
     T.selectField(T.tr("Paese di Revolut"), B.country, COUNTRIES, v => { B.country = v; A.save(); }, { hint: T.tr("Per i conti Revolut con IBAN LT usa Lituania. Se Revolut non viene trovato, prova Svizzera o Italia.") }),
     h("p.small.muted", T.tr("Si apre la pagina di Enable Banking e poi l'app Revolut, dove confermi l'accesso in sola lettura. Fallo dal telefono su cui hai l'app Revolut. Alla fine torni qui e i movimenti si scaricano.")),
-    h("button.btn.primary.block", { type: "button", disabled: !B.url || !B.token, onclick: () => A.startConnect() }, on ? T.tr("Ricollega Revolut") : T.tr("Collega Revolut")))));
+    h("button.btn.primary.block", { type: "button", onclick: () => A.startConnect() }, on ? T.tr("Ricollega Revolut") : T.tr("Collega Revolut")))));
+  card.appendChild(h("p.small.muted", { style: { marginBlockStart: "10px" } }, T.tr("Indirizzo del servizio, codice di accesso e verifica sono in Altro > Impostazioni avanzate.")));
 };
+
+/* ---------- Altro > Impostazioni avanzate: servizio e codice di accesso personale ----------
+   Chi usa l'app normalmente non deve toccare nulla: il servizio e' gia' scritto nell'app.
+   Qui chi gestisce il servizio (o ne usa uno suo) indica un indirizzo diverso e il codice APP_TOKEN. */
+const li = (t, d, fn) => h("div.li.tap", { onclick: fn, role: "button", tabindex: "0" }, h("div.grow", h("div.t", t), d ? h("div.d", d) : null), h("span.muted", "\u203a"));
+A.renderAvanzate = card => {
+  const S = A.S, B = S.bank, member = A.isMember && A.isMember(), inUse = T.serviceUrl(S);
+  card.appendChild(h("h2", T.tr("Impostazioni avanzate")));
+  card.appendChild(h("p.sub", T.tr("Servono solo a chi gestisce il servizio myFinances. Per usare l'app non devi cambiare nulla qui.")));
+  card.appendChild(h("h4", T.tr("Servizio myFinances")));
+  card.appendChild(h("p.small.muted", inUse ? (T.customService(S) ? T.tr("In uso: {u} (indirizzo personalizzato)", { u: inUse }) : T.tr("In uso: {u} (quello dell'app)", { u: inUse })) : T.tr("Questa versione dell'app non ha un servizio: puoi indicarne uno qui sotto.")));
+  if (member) card.appendChild(h("div.note", T.tr("Indirizzo e codice di accesso arrivano con la famiglia di {n}.", { n: A.masterName() })));
+  else {
+    card.appendChild(T.textField(T.tr("Indirizzo del servizio"), B.url, v => { B.url = v.trim(); A.save(); },
+      { ph: T.SERVICE_URL || "https://myfinances-ponte.tuonome.workers.dev", hint: T.SERVICE_URL ? T.tr("Lascia vuoto per usare quello dell'app. https:// si aggiunge da solo.") : T.tr("L'indirizzo del Worker su Cloudflare. https:// si aggiunge da solo.") }));
+    card.appendChild(h("h4", T.tr("Codice di accesso personale")));
+    card.appendChild(h("p.small.muted", T.tr("Sblocca le funzioni personali del servizio: collegamento automatico Revolut e Interactive Brokers. Deve essere uguale ad APP_TOKEN nel Worker.")));
+    card.appendChild(h("div.field", h("label", T.tr("Codice di accesso (APP_TOKEN)")),
+      h("div.row", h("input", { type: "text", value: B.token, "aria-label": T.tr("Codice di accesso"), autocomplete: "off", spellcheck: "false", oninput: e => { B.token = e.target.value.trim(); A.save(); } }),
+        h("button.btn", { type: "button", onclick: async () => { if (B.token && !(await T.confirm(T.tr("Generare un nuovo codice?"), T.tr("Dovrai incollare il nuovo codice anche nel servizio (APP_TOKEN), altrimenti Revolut e Interactive Brokers smettono di funzionare."), T.tr("Genera")))) return; B.token = T.randomToken(32); A.save(); A.render(); } }, T.tr("Genera"))),
+      h("div.row", { style: { marginBlockStart: "6px" } }, h("button.btn", { type: "button", disabled: !B.token, onclick: () => copy(B.token, T.tr("Codice")) }, T.tr("Copia il codice")), h("span.small.muted", T.tr("da incollare in Cloudflare come APP_TOKEN")))));
+  }
+  const res = h("div");
+  card.appendChild(h("button.btn.primary", { type: "button", style: { marginBlockStart: "12px" }, onclick: () => A.verifyService(res) }, T.tr("Verifica il servizio")));
+  card.appendChild(res);
+  if (T.privateAccess(S)) card.appendChild(h("div.list", { style: { marginBlockStart: "14px" } },
+    li(T.tr("Collegamento automatico Revolut"), T.bankConnected(S) ? T.tr("Collegato \u00b7 aggiornato ") + A.relTime(B.lastSync) : T.tr("Movimenti aggiornati da soli, in sola lettura"), () => A.go("altro", "collega")),
+    li(T.tr("Interactive Brokers"), T.pfHas(S) ? T.tr("Portafoglio al {d}", { d: T.fmt.date(S.portfolio.date) }) : T.tr("Posizioni, ripartizione e dividendi, il FIRE si aggiorna da solo"), () => A.go("altro", "ibkr"))));
+};
+/* verifica: servizio raggiungibile e aggiornato, indirizzo dell'app accettato, spazio dati, codice di accesso, Enable Banking */
+A.verifyService = async res => {
+  const S = A.S, url = A.appUrl(), base = T.serviceUrl(S), out = [];
+  const line = (okv, txt) => out.push(h("div", (okv ? "\u2705 " : "\u274c ") + txt));
+  T.clear(res); res.appendChild(h("div.row", { style: { marginBlockStart: "10px" } }, h("span.spinner"), h("span.muted", T.tr("Verifica..."))));
+  try {
+    if (!base) throw new Error(T.tr("Nessun servizio: scrivi l'indirizzo del Worker."));
+    let info = null;
+    try { const r = await fetch(base + "/", { method: "GET" }); info = await r.json(); }
+    catch (e) { throw new Error(T.tr("Il servizio non risponde all'indirizzo {u}: controllalo.", { u: base })); }
+    if (!info || !info.version) throw new Error(T.tr("All'indirizzo {u} non c'e' il servizio myFinances: deve essere quello del Worker (finisce con workers.dev).", { u: base }));
+    const v = info.version, fresh = T.verCmp(v, T.BRIDGE_VERSION) >= 0;
+    line(true, T.tr("Servizio raggiungibile: {u}", { u: base }));
+    line(fresh, fresh ? T.tr("Versione del servizio: {v} (aggiornata)", { v }) : T.tr("Versione del servizio: {v}. Aggiorna alla {n}: in Cloudflare incolla il nuovo ponte/worker.js e premi Deploy.", { v, n: T.BRIDGE_VERSION }));
+    if (fresh) {
+      try {
+        const p = await T.svcCall(S, "/v1/ping", {}, false);
+        line(true, T.tr("Indirizzo dell'app accettato (ALLOWED_ORIGIN)"));
+        line(!!p.backup, p.backup ? T.tr("Spazio dati pronto: copie di sicurezza e famiglia") : T.tr("Manca lo spazio dati: aggiungi al Worker un KV namespace chiamato FAMIGLIA"));
+      } catch (e) { line(false, e.message); }
+    }
+    if (B_token(S)) {
+      try {
+        const p = await T.svcCall(S, "/v1/private", {});
+        line(true, T.tr("Codice di accesso personale corretto"));
+        line(!!p.ibkr, p.ibkr ? T.tr("Interactive Brokers configurato") : T.tr("Interactive Brokers non configurato (facoltativo)"));
+        if (p.bank) {
+          const d = await T.bankCall(S, "/check", {});
+          line(true, T.tr("Applicazione Enable Banking: ") + (d.name || "") + " (" + (d.environment || "") + ")");
+          line(d.environment === "PRODUCTION", T.tr("Ambiente di produzione") + (d.environment === "PRODUCTION" ? "" : T.tr(": registra l'app in PRODUCTION, non in SANDBOX")));
+          line(!!d.active, d.active ? T.tr("Applicazione attiva") : T.tr("Applicazione non ancora attiva: nel Control Panel usa \u00abActivate by linking accounts\u00bb"));
+          line(!!d.redirect_ok && d.redirect_url === url, d.redirect_ok && d.redirect_url === url ? T.tr("Indirizzo di ritorno corretto") : T.tr("Indirizzo di ritorno: nel servizio c'e' \u00ab") + (d.redirect_url || "") + T.tr("\u00bb, l'app e' su \u00ab") + url + T.tr("\u00bb e su Enable Banking deve esserci lo stesso indirizzo"));
+        } else line(false, T.tr("Enable Banking non configurato (facoltativo, serve per Revolut automatico)"));
+      } catch (e) { line(false, e.message); }
+    }
+  } catch (e) { line(false, e.message); }
+  T.clear(res); res.appendChild(h("div.note", { style: { marginBlockStart: "10px" } }, out));
+};
+const B_token = S => !!(S.bank && S.bank.token);
 })();

@@ -241,6 +241,19 @@ input[type=date]{inline-size:100%;min-block-size:44px;border:1px solid var(--lin
 .bar-track.two .bar-fill:first-child{border-start-start-radius:999px;border-end-start-radius:999px}
 .bar-fill.via{opacity:.42}
 #dayCard .row.between h2,#budgetMonth h2{line-height:1.25}
+/* 1.11: codice di recupero della copia di sicurezza */
+.code-box{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;font-weight:700;letter-spacing:.05em;text-align:center;padding:14px 10px;margin-block:6px 8px;border-radius:14px;background:var(--soft);color:var(--ink);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.code-box span{display:inline-block;white-space:nowrap}
+.code-in{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.05em;text-transform:uppercase}
+/* 1.12: scorrere di lato su Budget settimanale e Giorno per giorno; la pagina non scorre in orizzontale */
+main{overflow-x:clip}
+.swipe{touch-action:pan-y pinch-zoom;transition:transform .2s ease}
+.swipe.dragging{transition:none}
+.slide-next{animation:slide-next .22s ease-out}
+.slide-prev{animation:slide-prev .22s ease-out}
+@keyframes slide-next{from{transform:translateX(36px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes slide-prev{from{transform:translateX(-36px);opacity:.35}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.swipe{transition:none}.slide-next,.slide-prev{animation:none}}
 
 </style>
 </head>
@@ -261,7 +274,7 @@ input[type=date]{inline-size:100%;min-block-size:44px;border:1px solid var(--lin
 /* myFinances on FIRE · utilita' comuni (nessuna dipendenza esterna) */
 "use strict";
 const T = (typeof globalThis !== "undefined" ? globalThis : window).T = {};
-T.APP = { name: "myFinances on FIRE", id: "myfinances-on-fire", version: "1.10.1", schema: 1 };
+T.APP = { name: "myFinances on FIRE", id: "myfinances-on-fire", version: "1.12.0", schema: 1 };
 
 /* ---------- numeri e date ---------- */
 T.round2 = v => Math.round(v * 100) / 100;
@@ -1480,7 +1493,165 @@ T.DICT = {
 "Comprende {r} di aziende piu' piccole dentro gli ETF, fuori dal dettaglio delle composizioni ({e}).": "Includes {r} of smaller companies inside the ETFs, outside the detail of the holdings ({e}).",
 "Composizioni degli ETF tra il {a} e il {b}, dai siti degli emittenti: cambiano poco da un mese all'altro.": "ETF holdings between {a} and {b}, from the issuers' websites: they change little from one month to the next.",
 "nessun dato": "no data",
-"Nessun movimento importato per questo mese.": "No transactions imported for this month."
+"Nessun movimento importato per questo mese.": "No transactions imported for this month.",
+"Il codice di accesso personale non corrisponde a quello impostato nel servizio (APP_TOKEN).": "The personal access code does not match the one set in the service (APP_TOKEN).",
+"Il servizio non accetta richieste da questo indirizzo: controlla ALLOWED_ORIGIN.": "The service does not accept requests from this address: check ALLOWED_ORIGIN.",
+"L'indirizzo del servizio non e' giusto: deve essere quello del Worker su Cloudflare (finisce con workers.dev).": "The service address is wrong: it must be the address of the Worker on Cloudflare (it ends with workers.dev).",
+"Troppe richieste al servizio: riprova tra un'ora.": "Too many requests to the service: try again in an hour.",
+"Nel servizio manca la configurazione di Enable Banking (EB_APP_ID, EB_PRIVATE_KEY, REDIRECT_URL).": "The service is missing the Enable Banking settings (EB_APP_ID, EB_PRIVATE_KEY, REDIRECT_URL).",
+"Enable Banking non riconosce la firma: controlla EB_APP_ID e EB_PRIVATE_KEY nel servizio.": "Enable Banking does not recognise the signature: check EB_APP_ID and EB_PRIVATE_KEY in the service.",
+"Il servizio myFinances non e' disponibile in questa versione dell'app.": "The myFinances service is not available in this version of the app.",
+"Il servizio myFinances non risponde: controlla la connessione e riprova.": "The myFinances service is not responding: check your connection and try again.",
+"Il servizio myFinances e' di una versione precedente: chi lo gestisce deve aggiornarlo alla {v}.": "The myFinances service is an older version: whoever runs it must update it to {v}.",
+"Serve il codice di accesso personale: inseriscilo in Altro > Impostazioni avanzate.": "The personal access code is needed: enter it in Other > Advanced settings.",
+"Il servizio myFinances non ha ancora lo spazio dati: chi lo gestisce deve aggiungere al Worker un KV namespace chiamato FAMIGLIA.": "The myFinances service has no data storage yet: whoever runs it must add a KV namespace called FAMIGLIA to the Worker.",
+"Il token di Interactive Brokers e' scaduto: generane uno nuovo (Flex Web Service) e aggiornalo nel servizio (Worker su Cloudflare) come IBKR_TOKEN.": "The Interactive Brokers token has expired: generate a new one (Flex Web Service) and update it in the service (Worker on Cloudflare) as IBKR_TOKEN.",
+"Il token di Interactive Brokers non e' valido: ricopialo nel servizio (Worker su Cloudflare) come IBKR_TOKEN.": "The Interactive Brokers token is not valid: copy it again into the service (Worker on Cloudflare) as IBKR_TOKEN.",
+"Il numero della Flex Query non e' valido: controlla IBKR_QUERY_ID nel servizio (deve essere una Activity Flex Query).": "The Flex Query number is not valid: check IBKR_QUERY_ID in the service (it must be an Activity Flex Query).",
+"Nel servizio mancano IBKR_TOKEN e IBKR_QUERY_ID (vedi la guida).": "IBKR_TOKEN and IBKR_QUERY_ID are missing in the service (see the guide).",
+"La copia non e' leggibile.": "The backup cannot be read.",
+"Il codice non apre questa copia.": "This code does not open the backup.",
+"Nessuna copia trovata con questo codice. Controlla di averlo scritto bene.": "No backup found with this code. Check that you typed it correctly.",
+"Generane uno nuovo e aggiornalo nel servizio (IBKR_TOKEN)": "Generate a new one and update it in the service (IBKR_TOKEN)",
+"La copia di sicurezza non riesce": "The secure backup is failing",
+"Da vedere": "Check",
+"Copia di sicurezza": "Secure backup",
+"Impostazioni avanzate": "Advanced settings",
+"Servizio e codice di accesso personale · attivo": "Service and personal access code · active",
+"Solo per chi gestisce il servizio myFinances": "Only for whoever runs the myFinances service",
+"Nessun account: i dati vivono nella memoria di questo telefono.": "No account: your data lives in the memory of this phone.",
+"Copia di sicurezza: ogni giorno una copia cifrata sul telefono con il tuo codice di recupero va al servizio myFinances (un Worker su Cloudflare). Senza il codice nessuno la puo' aprire, nemmeno chi gestisce il servizio. Se non apri l'app per piu' di un anno, la copia scade.": "Secure backup: every day a copy, encrypted on the phone with your recovery code, goes to the myFinances service (a Worker on Cloudflare). Without the code nobody can open it, not even whoever runs the service. If you do not open the app for more than a year, the backup expires.",
+"Il backup su file e' un file che crei tu e che decidi tu dove salvare.": "The file backup is a file you create and you decide where to save.",
+"Se colleghi Interactive Brokers, il report passa dal servizio myFinances senza essere salvato li': in Interactive Brokers resta solo in lettura.": "If you connect Interactive Brokers, the report goes through the myFinances service without being stored there: Interactive Brokers stays read-only.",
+"Se crei una famiglia, una copia dei dati passa dal servizio myFinances, cifrata sul telefono: la chiave e' solo nei telefoni della famiglia.": "If you create a family, a copy of the data goes through the myFinances service, encrypted on the phone: the key is only on the family's phones.",
+"Puoi cancellare tutto in qualsiasi momento da Altro > Ricomincia da zero, anche la copia di sicurezza.": "You can delete everything at any time from Other > Start from scratch, including the secure backup.",
+"Niente account: i dati restano su questo telefono, con una copia di sicurezza cifrata che solo tu puoi aprire.": "No account: your data stays on this phone, with an encrypted backup that only you can open.",
+"Ritrova i miei dati": "Recover my data",
+"Ho un backup su file": "I have a backup file",
+"L'app si e' azzerata o hai cambiato telefono? Tocca Ritrova i miei dati e scrivi il codice di recupero.": "Has the app been reset or did you change phone? Tap Recover my data and type your recovery code.",
+"I movimenti arrivano da soli, in sola lettura, tramite Enable Banking e le funzioni personali del servizio myFinances. L'import dei file resta sempre disponibile.": "Transactions arrive by themselves, read-only, through Enable Banking and the personal features of the myFinances service. File import is always available.",
+"Non collegato. Segui i 2 passi qui sotto (la guida completa e' nel file GUIDA-COLLEGAMENTO-REVOLUT.md del progetto).": "Not connected. Follow the 2 steps below (the full guide is in the project file GUIDA-COLLEGAMENTO-REVOLUT.md).",
+"Serve il codice di accesso personale del servizio myFinances.": "The personal access code of the myFinances service is needed.",
+"Apri le impostazioni avanzate": "Open advanced settings",
+"Serve in due posti: su Enable Banking (Allowed redirect URLs) e nel servizio (REDIRECT_URL). Per ALLOWED_ORIGIN usa solo la parte iniziale.": "It is needed in two places: on Enable Banking (Allowed redirect URLs) and in the service (REDIRECT_URL). For ALLOWED_ORIGIN use only the first part.",
+"2 · Collega Revolut": "2 · Connect Revolut",
+"Indirizzo del servizio, codice di accesso e verifica sono in Altro > Impostazioni avanzate.": "Service address, access code and check are in Other > Advanced settings.",
+"Servono solo a chi gestisce il servizio myFinances. Per usare l'app non devi cambiare nulla qui.": "Only needed by whoever runs the myFinances service. To use the app you do not need to change anything here.",
+"Servizio myFinances": "myFinances service",
+"In uso: {u} (indirizzo personalizzato)": "In use: {u} (custom address)",
+"In uso: {u} (quello dell'app)": "In use: {u} (the app's own)",
+"Questa versione dell'app non ha un servizio: puoi indicarne uno qui sotto.": "This version of the app has no service: you can enter one below.",
+"Indirizzo e codice di accesso arrivano con la famiglia di {n}.": "Address and access code come with {n}'s family.",
+"Indirizzo del servizio": "Service address",
+"Lascia vuoto per usare quello dell'app. https:// si aggiunge da solo.": "Leave empty to use the app's own. https:// is added automatically.",
+"L'indirizzo del Worker su Cloudflare. https:// si aggiunge da solo.": "The address of the Worker on Cloudflare. https:// is added automatically.",
+"Codice di accesso personale": "Personal access code",
+"Sblocca le funzioni personali del servizio: collegamento automatico Revolut e Interactive Brokers. Deve essere uguale ad APP_TOKEN nel Worker.": "Unlocks the personal features of the service: automatic Revolut connection and Interactive Brokers. It must match APP_TOKEN in the Worker.",
+"Dovrai incollare il nuovo codice anche nel servizio (APP_TOKEN), altrimenti Revolut e Interactive Brokers smettono di funzionare.": "You will also have to paste the new code into the service (APP_TOKEN), otherwise Revolut and Interactive Brokers stop working.",
+"Verifica il servizio": "Check the service",
+"Nessun servizio: scrivi l'indirizzo del Worker.": "No service: enter the Worker's address.",
+"Il servizio non risponde all'indirizzo {u}: controllalo.": "The service does not respond at {u}: check the address.",
+"All'indirizzo {u} non c'e' il servizio myFinances: deve essere quello del Worker (finisce con workers.dev).": "The myFinances service is not at {u}: it must be the Worker's address (it ends with workers.dev).",
+"Servizio raggiungibile: {u}": "Service reachable: {u}",
+"Versione del servizio: {v} (aggiornata)": "Service version: {v} (up to date)",
+"Versione del servizio: {v}. Aggiorna alla {n}: in Cloudflare incolla il nuovo ponte/worker.js e premi Deploy.": "Service version: {v}. Update to {n}: in Cloudflare paste the new ponte/worker.js and press Deploy.",
+"Indirizzo dell'app accettato (ALLOWED_ORIGIN)": "App address accepted (ALLOWED_ORIGIN)",
+"Spazio dati pronto: copie di sicurezza e famiglia": "Data storage ready: secure backups and family",
+"Manca lo spazio dati: aggiungi al Worker un KV namespace chiamato FAMIGLIA": "Data storage missing: add a KV namespace called FAMIGLIA to the Worker",
+"Codice di accesso personale corretto": "Personal access code correct",
+"Indirizzo di ritorno: nel servizio c'e' «": "Return address: the service has «",
+"Enable Banking non configurato (facoltativo, serve per Revolut automatico)": "Enable Banking not set up (optional, needed for automatic Revolut)",
+"Condividi spese, categorie e budget con un altro telefono, per esempio quello di tua moglie o di tuo marito. I dati passano dal servizio myFinances gia' cifrati: senza la chiave del QR nessuno li puo' leggere, nemmeno chi gestisce il servizio.": "Share spending, categories and budget with another phone, for example your wife's or husband's. The data goes through the myFinances service already encrypted: without the key in the QR code nobody can read it, not even whoever runs the service.",
+"La famiglia passa dal servizio myFinances, che non e' disponibile in questa versione dell'app.": "The family goes through the myFinances service, which is not available in this version of the app.",
+"La copia condivisa viene cancellata dal servizio. Ogni telefono tiene i dati che ha, ma non si allineano piu'.": "The shared copy is deleted from the service. Each phone keeps the data it has, but they no longer sync.",
+"Tieni il codice di accesso e il collegamento Revolut": "Keep the access code and the Revolut connection",
+"Non devi reinserire il codice di accesso personale.": "You will not have to enter the personal access code again.",
+"Cancella anche la copia di sicurezza online": "Also delete the online backup",
+"Se la tieni, la ritrovi con il codice di recupero attuale (Ritrova i miei dati).": "If you keep it, you can get it back with the current recovery code (Recover my data).",
+"Posizioni, liquidita', valore nel tempo e dividendi dal report Flex di Interactive Brokers, in sola lettura. Il token resta nel servizio myFinances (Worker su Cloudflare). La guida completa e' nel file GUIDA-INTERACTIVE-BROKERS.md.": "Positions, cash, value over time and dividends from the Interactive Brokers Flex report, read-only. The token stays in the myFinances service (Worker on Cloudflare). The full guide is in the file GUIDA-INTERACTIVE-BROKERS.md.",
+"Interactive Brokers usa le funzioni personali del servizio myFinances: serve il codice di accesso personale.": "Interactive Brokers uses the personal features of the myFinances service: the personal access code is needed.",
+"3 · Inseriscili nel servizio": "3 · Enter them in the service",
+"In Cloudflare, Worker del servizio myFinances, Settings, Variables and Secrets: IBKR_TOKEN (Secret) con il token e IBKR_QUERY_ID (Text) con il numero.": "In Cloudflare, Worker of the myFinances service, Settings, Variables and Secrets: IBKR_TOKEN (Secret) with the token and IBKR_QUERY_ID (Text) with the number.",
+"Poi premi Deploy: il servizio deve essere alla versione 2.0.0 (file ponte/worker.js).": "Then press Deploy: the service must be at version 2.0.0 (file ponte/worker.js).",
+"Posizioni e storico vengono cancellati dall'app. Il FIRE torna al valore inserito a mano. Il token resta nel servizio finche' non lo togli tu.": "Positions and history are deleted from the app. FIRE goes back to the value entered by hand. The token stays in the service until you remove it.",
+"Copia di sicurezza fatta": "Secure backup done",
+"Copia non riuscita": "Backup failed",
+"Su file, ultimo il ": "To a file, last on ",
+"Solo su file · mai fatto": "File only · never done",
+"Copia automatica spenta": "Automatic backup off",
+"Automatica · ultima ": "Automatic · last ",
+"Automatica · la prima copia parte tra poco": "Automatic · the first backup starts shortly",
+"Salva il codice": "Save the code",
+"Proteggi i tuoi dati": "Protect your data",
+"Ogni giorno l'app fa una copia di sicurezza cifrata. Se l'app si azzera o cambi telefono, la ritrovi con il tuo codice di recupero: mettilo al sicuro adesso, bastano 10 secondi.": "Every day the app makes an encrypted backup. If the app is reset or you change phone, you get it back with your recovery code: put it somewhere safe now, it takes 10 seconds.",
+"Salva il codice di recupero": "Save the recovery code",
+"codice di recupero": "recovery code",
+"Il gestore delle password non e' disponibile: invia il codice a te stesso o scrivilo su un foglio": "The password manager is not available: send the code to yourself or write it on paper",
+"Il codice e' stato salvato?": "Was the code saved?",
+"Google ti ha chiesto se salvare la password e hai toccato Salva? Se il messaggio non e' comparso, usa Invia a me stesso o scrivi il codice su un foglio.": "Did Google ask whether to save the password and did you tap Save? If the message did not appear, use Send to myself or write the code on paper.",
+"Si', e' salvato": "Yes, it is saved",
+"Codice di recupero di myFinances on FIRE: {c}. Serve per ritrovare i dati se l'app si azzera o cambi telefono. Non darlo a nessuno.": "myFinances on FIRE recovery code: {c}. It is needed to recover the data if the app is reset or you change phone. Do not give it to anyone.",
+"Codice copiato: incollalo nelle tue note o in un messaggio a te stesso": "Code copied: paste it into your notes or into a message to yourself",
+"Tieni premuto sul codice per copiarlo.": "Press and hold the code to copy it.",
+"Preparo il codice di recupero...": "Preparing the recovery code...",
+"Ogni giorno l'app salva una copia cifrata di tutti i tuoi dati sul servizio myFinances. Se l'app si azzera o cambi telefono, la ritrovi con il codice di recupero.": "Every day the app saves an encrypted copy of all your data on the myFinances service. If the app is reset or you change phone, you get it back with the recovery code.",
+"L'ultima copia non e' riuscita": "The last backup failed",
+"La prima copia parte tra poco": "The first backup starts shortly",
+"Ultima copia: ": "Last backup: ",
+" · controllata ": " · checked ",
+", nessuna modifica": ", no changes",
+"Serve la connessione a internet.": "An internet connection is needed.",
+"Copia in corso...": "Backing up...",
+"Fai una copia adesso": "Back up now",
+"Il tuo codice di recupero": "Your recovery code",
+"Codice di recupero": "Recovery code",
+"Conservalo come la chiave di casa: senza codice la copia non si apre e nessuno puo' recuperarla al posto tuo, nemmeno chi gestisce il servizio. Chi ha il codice puo' leggere i tuoi dati: non darlo a nessuno.": "Keep it like your house key: without the code the backup cannot be opened and nobody can recover it for you, not even whoever runs the service. Whoever has the code can read your data: do not give it to anyone.",
+"Salva in Google Password Manager": "Save in Google Password Manager",
+"Invia a me stesso": "Send to myself",
+"Codice salvato in Google Password Manager": "Code saved in Google Password Manager",
+"Codice inviato a te stesso": "Code sent to yourself",
+"Codice scritto su un foglio": "Code written on paper",
+"Codice usato per ritrovare i dati": "Code used to recover the data",
+"Codice al sicuro": "Code kept safe",
+"Hai scritto il codice?": "Did you write down the code?",
+"Controlla carattere per carattere: {c}": "Check it character by character: {c}",
+"Si', l'ho scritto": "Yes, I wrote it down",
+"L'ho scritto su un foglio": "I wrote it on paper",
+"Altre opzioni": "More options",
+"Copia automatica ogni giorno": "Automatic backup every day",
+"Nuovo codice": "New code",
+"Cancella la copia online": "Delete the online backup",
+"Nuovo codice: la copia con il codice attuale viene cancellata e ne nasce una nuova. Serve se il codice e' finito in mani sbagliate.": "New code: the backup with the current code is deleted and a new one is created. Use it if the code has ended up in the wrong hands.",
+"Con i dati di esempio la copia automatica e' spenta: parte quando inizi con i tuoi dati.": "With sample data the automatic backup is off: it starts when you begin with your own data.",
+"La copia automatica non e' disponibile in questa versione dell'app: usa il backup su file.": "The automatic backup is not available in this version of the app: use the file backup.",
+"Backup su file": "Backup to a file",
+"Un file che contiene tutto: movimenti, regole, budget e parametri FIRE. Serve anche per passare i dati a un altro telefono.": "A file that contains everything: transactions, rules, budget and FIRE settings. It is also how you move the data to another phone.",
+"Scarica il file": "Download the file",
+"Ultimo file il ": "Last file on ",
+"Il file contiene anche il codice di accesso personale: tienilo privato.": "The file also contains the personal access code: keep it private.",
+"Tienilo privato: dentro ci sono le tue finanze.": "Keep it private: your finances are inside.",
+"Memoria del telefono: protetta dalla pulizia automatica del browser.": "Phone storage: protected from the browser's automatic clean-up.",
+"Memoria del telefono: il browser la puo' liberare se manca spazio. Installa l'app sulla schermata Home per proteggerla.": "Phone storage: the browser may free it if space runs low. Install the app on the Home screen to protect it.",
+"Creare un nuovo codice?": "Create a new code?",
+"La copia online con il codice attuale viene cancellata e ne nasce una nuova. Poi dovrai mettere al sicuro il nuovo codice.": "The online backup with the current code is deleted and a new one is created. Then you will need to put the new code somewhere safe.",
+"Cancellare la copia online?": "Delete the online backup?",
+"La copia di sicurezza viene cancellata dal servizio e la copia automatica si spegne. I dati su questo telefono restano.": "The backup is deleted from the service and the automatic backup is turned off. The data on this phone stays.",
+"Copia online cancellata": "Online backup deleted",
+"Il codice non e' completo o c'e' un errore di battitura: sono 24 caratteri, lettere e numeri. Trattini e spazi non contano.": "The code is incomplete or has a typo: it is 24 characters, letters and numbers. Dashes and spaces do not matter.",
+"Cerco la copia...": "Looking for the backup...",
+"Scrivi il codice di recupero che l'app ti ha dato quando hai iniziato: 24 caratteri, lettere e numeri. Trattini e spazi non contano.": "Type the recovery code the app gave you when you started: 24 characters, letters and numbers. Dashes and spaces do not matter.",
+"Nessun codice salvato in Google su questo telefono": "No code saved in Google on this phone",
+"Usa il codice salvato in Google": "Use the code saved in Google",
+"Ritrova i tuoi dati": "Recover your data",
+"Cerca la copia": "Find the backup",
+"Copia precedente trovata": "Previous backup found",
+"Copia trovata": "Backup found",
+"Salvata ": "Saved ",
+"Con la tua famiglia: si riallinea da sola": "With your family: it syncs again by itself",
+"Con la famiglia di {n}: si riallinea da sola": "With {n}'s family: it syncs again by itself",
+"I dati attuali su questo telefono verranno sostituiti.": "The current data on this phone will be replaced.",
+"Usa la copia precedente, del {d}": "Use the previous backup, from {d}",
+"Bentornato: i tuoi dati sono di nuovo qui": "Welcome back: your data is here again"
 },
 "de": {
 "Annulla": "Abbrechen",
@@ -2553,7 +2724,165 @@ T.DICT = {
 "Comprende {r} di aziende piu' piccole dentro gli ETF, fuori dal dettaglio delle composizioni ({e}).": "Enthält {r} kleinerer Unternehmen in den ETF, außerhalb des Details der Zusammensetzung ({e}).",
 "Composizioni degli ETF tra il {a} e il {b}, dai siti degli emittenti: cambiano poco da un mese all'altro.": "ETF-Zusammensetzungen zwischen {a} und {b}, von den Websites der Anbieter: sie ändern sich von Monat zu Monat wenig.",
 "nessun dato": "keine Daten",
-"Nessun movimento importato per questo mese.": "Für diesen Monat sind keine Bewegungen importiert."
+"Nessun movimento importato per questo mese.": "Für diesen Monat sind keine Bewegungen importiert.",
+"Il codice di accesso personale non corrisponde a quello impostato nel servizio (APP_TOKEN).": "Der persönliche Zugangscode stimmt nicht mit dem im Dienst hinterlegten überein (APP_TOKEN).",
+"Il servizio non accetta richieste da questo indirizzo: controlla ALLOWED_ORIGIN.": "Der Dienst nimmt keine Anfragen von dieser Adresse an: prüfe ALLOWED_ORIGIN.",
+"L'indirizzo del servizio non e' giusto: deve essere quello del Worker su Cloudflare (finisce con workers.dev).": "Die Adresse des Dienstes ist falsch: Es muss die Adresse des Workers auf Cloudflare sein (endet mit workers.dev).",
+"Troppe richieste al servizio: riprova tra un'ora.": "Zu viele Anfragen an den Dienst: versuche es in einer Stunde erneut.",
+"Nel servizio manca la configurazione di Enable Banking (EB_APP_ID, EB_PRIVATE_KEY, REDIRECT_URL).": "Im Dienst fehlt die Enable-Banking-Konfiguration (EB_APP_ID, EB_PRIVATE_KEY, REDIRECT_URL).",
+"Enable Banking non riconosce la firma: controlla EB_APP_ID e EB_PRIVATE_KEY nel servizio.": "Enable Banking erkennt die Signatur nicht: prüfe EB_APP_ID und EB_PRIVATE_KEY im Dienst.",
+"Il servizio myFinances non e' disponibile in questa versione dell'app.": "Der myFinances-Dienst ist in dieser Version der App nicht verfügbar.",
+"Il servizio myFinances non risponde: controlla la connessione e riprova.": "Der myFinances-Dienst antwortet nicht: prüfe die Verbindung und versuche es erneut.",
+"Il servizio myFinances e' di una versione precedente: chi lo gestisce deve aggiornarlo alla {v}.": "Der myFinances-Dienst ist eine ältere Version: Wer ihn betreibt, muss ihn auf {v} aktualisieren.",
+"Serve il codice di accesso personale: inseriscilo in Altro > Impostazioni avanzate.": "Der persönliche Zugangscode wird benötigt: trage ihn unter Mehr > Erweiterte Einstellungen ein.",
+"Il servizio myFinances non ha ancora lo spazio dati: chi lo gestisce deve aggiungere al Worker un KV namespace chiamato FAMIGLIA.": "Der myFinances-Dienst hat noch keinen Datenspeicher: Wer ihn betreibt, muss dem Worker einen KV-Namespace namens FAMIGLIA hinzufügen.",
+"Il token di Interactive Brokers e' scaduto: generane uno nuovo (Flex Web Service) e aggiornalo nel servizio (Worker su Cloudflare) come IBKR_TOKEN.": "Das Interactive-Brokers-Token ist abgelaufen: erzeuge ein neues (Flex Web Service) und aktualisiere es im Dienst (Worker auf Cloudflare) als IBKR_TOKEN.",
+"Il token di Interactive Brokers non e' valido: ricopialo nel servizio (Worker su Cloudflare) come IBKR_TOKEN.": "Das Interactive-Brokers-Token ist ungültig: kopiere es erneut in den Dienst (Worker auf Cloudflare) als IBKR_TOKEN.",
+"Il numero della Flex Query non e' valido: controlla IBKR_QUERY_ID nel servizio (deve essere una Activity Flex Query).": "Die Nummer der Flex Query ist ungültig: prüfe IBKR_QUERY_ID im Dienst (es muss eine Activity Flex Query sein).",
+"Nel servizio mancano IBKR_TOKEN e IBKR_QUERY_ID (vedi la guida).": "Im Dienst fehlen IBKR_TOKEN und IBKR_QUERY_ID (siehe Anleitung).",
+"La copia non e' leggibile.": "Die Sicherheitskopie ist nicht lesbar.",
+"Il codice non apre questa copia.": "Dieser Code öffnet die Sicherheitskopie nicht.",
+"Nessuna copia trovata con questo codice. Controlla di averlo scritto bene.": "Mit diesem Code wurde keine Sicherheitskopie gefunden. Prüfe, ob du ihn richtig geschrieben hast.",
+"Generane uno nuovo e aggiornalo nel servizio (IBKR_TOKEN)": "Erzeuge ein neues und aktualisiere es im Dienst (IBKR_TOKEN)",
+"La copia di sicurezza non riesce": "Die Sicherheitskopie klappt nicht",
+"Da vedere": "Ansehen",
+"Copia di sicurezza": "Sicherheitskopie",
+"Impostazioni avanzate": "Erweiterte Einstellungen",
+"Servizio e codice di accesso personale · attivo": "Dienst und persönlicher Zugangscode · aktiv",
+"Solo per chi gestisce il servizio myFinances": "Nur für den Betreiber des myFinances-Dienstes",
+"Nessun account: i dati vivono nella memoria di questo telefono.": "Kein Konto: Die Daten liegen im Speicher dieses Telefons.",
+"Copia di sicurezza: ogni giorno una copia cifrata sul telefono con il tuo codice di recupero va al servizio myFinances (un Worker su Cloudflare). Senza il codice nessuno la puo' aprire, nemmeno chi gestisce il servizio. Se non apri l'app per piu' di un anno, la copia scade.": "Sicherheitskopie: Jeden Tag geht eine Kopie, auf dem Telefon mit deinem Wiederherstellungscode verschlüsselt, an den myFinances-Dienst (ein Worker auf Cloudflare). Ohne den Code kann sie niemand öffnen, auch nicht der Betreiber des Dienstes. Wenn du die App länger als ein Jahr nicht öffnest, läuft die Kopie ab.",
+"Il backup su file e' un file che crei tu e che decidi tu dove salvare.": "Das Backup als Datei erstellst du selbst und du entscheidest, wo du es speicherst.",
+"Se colleghi Interactive Brokers, il report passa dal servizio myFinances senza essere salvato li': in Interactive Brokers resta solo in lettura.": "Wenn du Interactive Brokers verbindest, läuft der Bericht über den myFinances-Dienst, ohne dort gespeichert zu werden: Interactive Brokers bleibt nur lesend.",
+"Se crei una famiglia, una copia dei dati passa dal servizio myFinances, cifrata sul telefono: la chiave e' solo nei telefoni della famiglia.": "Wenn du eine Familie erstellst, geht eine Kopie der Daten über den myFinances-Dienst, auf dem Telefon verschlüsselt: Der Schlüssel ist nur auf den Telefonen der Familie.",
+"Puoi cancellare tutto in qualsiasi momento da Altro > Ricomincia da zero, anche la copia di sicurezza.": "Du kannst jederzeit alles unter Mehr > Neu beginnen löschen, auch die Sicherheitskopie.",
+"Niente account: i dati restano su questo telefono, con una copia di sicurezza cifrata che solo tu puoi aprire.": "Kein Konto: Die Daten bleiben auf diesem Telefon, mit einer verschlüsselten Sicherheitskopie, die nur du öffnen kannst.",
+"Ritrova i miei dati": "Meine Daten wiederfinden",
+"Ho un backup su file": "Ich habe ein Backup als Datei",
+"L'app si e' azzerata o hai cambiato telefono? Tocca Ritrova i miei dati e scrivi il codice di recupero.": "Wurde die App zurückgesetzt oder hast du das Telefon gewechselt? Tippe auf Meine Daten wiederfinden und gib den Wiederherstellungscode ein.",
+"I movimenti arrivano da soli, in sola lettura, tramite Enable Banking e le funzioni personali del servizio myFinances. L'import dei file resta sempre disponibile.": "Umsätze kommen von selbst, nur lesend, über Enable Banking und die persönlichen Funktionen des myFinances-Dienstes. Der Datei-Import bleibt immer verfügbar.",
+"Non collegato. Segui i 2 passi qui sotto (la guida completa e' nel file GUIDA-COLLEGAMENTO-REVOLUT.md del progetto).": "Nicht verbunden. Folge den 2 Schritten unten (die vollständige Anleitung ist in der Projektdatei GUIDA-COLLEGAMENTO-REVOLUT.md).",
+"Serve il codice di accesso personale del servizio myFinances.": "Der persönliche Zugangscode des myFinances-Dienstes wird benötigt.",
+"Apri le impostazioni avanzate": "Erweiterte Einstellungen öffnen",
+"Serve in due posti: su Enable Banking (Allowed redirect URLs) e nel servizio (REDIRECT_URL). Per ALLOWED_ORIGIN usa solo la parte iniziale.": "Sie wird an zwei Stellen gebraucht: bei Enable Banking (Allowed redirect URLs) und im Dienst (REDIRECT_URL). Für ALLOWED_ORIGIN nur den ersten Teil verwenden.",
+"2 · Collega Revolut": "2 · Revolut verbinden",
+"Indirizzo del servizio, codice di accesso e verifica sono in Altro > Impostazioni avanzate.": "Adresse des Dienstes, Zugangscode und Prüfung findest du unter Mehr > Erweiterte Einstellungen.",
+"Servono solo a chi gestisce il servizio myFinances. Per usare l'app non devi cambiare nulla qui.": "Nur für den Betreiber des myFinances-Dienstes. Um die App zu nutzen, musst du hier nichts ändern.",
+"Servizio myFinances": "myFinances-Dienst",
+"In uso: {u} (indirizzo personalizzato)": "In Verwendung: {u} (eigene Adresse)",
+"In uso: {u} (quello dell'app)": "In Verwendung: {u} (die der App)",
+"Questa versione dell'app non ha un servizio: puoi indicarne uno qui sotto.": "Diese Version der App hat keinen Dienst: Du kannst unten einen angeben.",
+"Indirizzo e codice di accesso arrivano con la famiglia di {n}.": "Adresse und Zugangscode kommen mit der Familie von {n}.",
+"Indirizzo del servizio": "Adresse des Dienstes",
+"Lascia vuoto per usare quello dell'app. https:// si aggiunge da solo.": "Leer lassen, um die der App zu verwenden. https:// wird automatisch ergänzt.",
+"L'indirizzo del Worker su Cloudflare. https:// si aggiunge da solo.": "Die Adresse des Workers auf Cloudflare. https:// wird automatisch ergänzt.",
+"Codice di accesso personale": "Persönlicher Zugangscode",
+"Sblocca le funzioni personali del servizio: collegamento automatico Revolut e Interactive Brokers. Deve essere uguale ad APP_TOKEN nel Worker.": "Schaltet die persönlichen Funktionen des Dienstes frei: automatische Revolut-Verbindung und Interactive Brokers. Muss mit APP_TOKEN im Worker übereinstimmen.",
+"Dovrai incollare il nuovo codice anche nel servizio (APP_TOKEN), altrimenti Revolut e Interactive Brokers smettono di funzionare.": "Du musst den neuen Code auch im Dienst einfügen (APP_TOKEN), sonst funktionieren Revolut und Interactive Brokers nicht mehr.",
+"Verifica il servizio": "Dienst prüfen",
+"Nessun servizio: scrivi l'indirizzo del Worker.": "Kein Dienst: gib die Adresse des Workers ein.",
+"Il servizio non risponde all'indirizzo {u}: controllalo.": "Der Dienst antwortet nicht unter {u}: prüfe die Adresse.",
+"All'indirizzo {u} non c'e' il servizio myFinances: deve essere quello del Worker (finisce con workers.dev).": "Unter {u} ist kein myFinances-Dienst: Es muss die Adresse des Workers sein (endet mit workers.dev).",
+"Servizio raggiungibile: {u}": "Dienst erreichbar: {u}",
+"Versione del servizio: {v} (aggiornata)": "Version des Dienstes: {v} (aktuell)",
+"Versione del servizio: {v}. Aggiorna alla {n}: in Cloudflare incolla il nuovo ponte/worker.js e premi Deploy.": "Version des Dienstes: {v}. Aktualisiere auf {n}: Füge in Cloudflare die neue ponte/worker.js ein und drücke Deploy.",
+"Indirizzo dell'app accettato (ALLOWED_ORIGIN)": "Adresse der App akzeptiert (ALLOWED_ORIGIN)",
+"Spazio dati pronto: copie di sicurezza e famiglia": "Datenspeicher bereit: Sicherheitskopien und Familie",
+"Manca lo spazio dati: aggiungi al Worker un KV namespace chiamato FAMIGLIA": "Datenspeicher fehlt: Füge dem Worker einen KV-Namespace namens FAMIGLIA hinzu",
+"Codice di accesso personale corretto": "Persönlicher Zugangscode korrekt",
+"Indirizzo di ritorno: nel servizio c'e' «": "Rücksprungadresse: Im Dienst steht «",
+"Enable Banking non configurato (facoltativo, serve per Revolut automatico)": "Enable Banking nicht eingerichtet (optional, nötig für automatisches Revolut)",
+"Condividi spese, categorie e budget con un altro telefono, per esempio quello di tua moglie o di tuo marito. I dati passano dal servizio myFinances gia' cifrati: senza la chiave del QR nessuno li puo' leggere, nemmeno chi gestisce il servizio.": "Teile Ausgaben, Kategorien und Budget mit einem anderen Telefon, zum Beispiel dem deiner Frau oder deines Mannes. Die Daten laufen bereits verschlüsselt über den myFinances-Dienst: Ohne den Schlüssel im QR-Code kann sie niemand lesen, auch nicht der Betreiber des Dienstes.",
+"La famiglia passa dal servizio myFinances, che non e' disponibile in questa versione dell'app.": "Die Familie läuft über den myFinances-Dienst, der in dieser Version der App nicht verfügbar ist.",
+"La copia condivisa viene cancellata dal servizio. Ogni telefono tiene i dati che ha, ma non si allineano piu'.": "Die gemeinsame Kopie wird aus dem Dienst gelöscht. Jedes Telefon behält seine Daten, aber sie gleichen sich nicht mehr ab.",
+"Tieni il codice di accesso e il collegamento Revolut": "Zugangscode und Revolut-Verbindung behalten",
+"Non devi reinserire il codice di accesso personale.": "Du musst den persönlichen Zugangscode nicht erneut eingeben.",
+"Cancella anche la copia di sicurezza online": "Auch die Online-Sicherheitskopie löschen",
+"Se la tieni, la ritrovi con il codice di recupero attuale (Ritrova i miei dati).": "Wenn du sie behältst, findest du sie mit dem aktuellen Wiederherstellungscode wieder (Meine Daten wiederfinden).",
+"Posizioni, liquidita', valore nel tempo e dividendi dal report Flex di Interactive Brokers, in sola lettura. Il token resta nel servizio myFinances (Worker su Cloudflare). La guida completa e' nel file GUIDA-INTERACTIVE-BROKERS.md.": "Positionen, Liquidität, Wert im Zeitverlauf und Dividenden aus dem Flex-Bericht von Interactive Brokers, nur lesend. Das Token bleibt im myFinances-Dienst (Worker auf Cloudflare). Die vollständige Anleitung ist in der Datei GUIDA-INTERACTIVE-BROKERS.md.",
+"Interactive Brokers usa le funzioni personali del servizio myFinances: serve il codice di accesso personale.": "Interactive Brokers nutzt die persönlichen Funktionen des myFinances-Dienstes: Der persönliche Zugangscode wird benötigt.",
+"3 · Inseriscili nel servizio": "3 · Im Dienst eintragen",
+"In Cloudflare, Worker del servizio myFinances, Settings, Variables and Secrets: IBKR_TOKEN (Secret) con il token e IBKR_QUERY_ID (Text) con il numero.": "In Cloudflare, Worker des myFinances-Dienstes, Settings, Variables and Secrets: IBKR_TOKEN (Secret) mit dem Token und IBKR_QUERY_ID (Text) mit der Nummer.",
+"Poi premi Deploy: il servizio deve essere alla versione 2.0.0 (file ponte/worker.js).": "Dann Deploy drücken: Der Dienst muss Version 2.0.0 haben (Datei ponte/worker.js).",
+"Posizioni e storico vengono cancellati dall'app. Il FIRE torna al valore inserito a mano. Il token resta nel servizio finche' non lo togli tu.": "Positionen und Verlauf werden aus der App gelöscht. FIRE kehrt zum manuell eingegebenen Wert zurück. Das Token bleibt im Dienst, bis du es entfernst.",
+"Copia di sicurezza fatta": "Sicherheitskopie erstellt",
+"Copia non riuscita": "Sicherheitskopie fehlgeschlagen",
+"Su file, ultimo il ": "Als Datei, zuletzt am ",
+"Solo su file · mai fatto": "Nur als Datei · noch nie",
+"Copia automatica spenta": "Automatische Kopie aus",
+"Automatica · ultima ": "Automatisch · zuletzt ",
+"Automatica · la prima copia parte tra poco": "Automatisch · die erste Kopie startet in Kürze",
+"Salva il codice": "Code sichern",
+"Proteggi i tuoi dati": "Schütze deine Daten",
+"Ogni giorno l'app fa una copia di sicurezza cifrata. Se l'app si azzera o cambi telefono, la ritrovi con il tuo codice di recupero: mettilo al sicuro adesso, bastano 10 secondi.": "Jeden Tag erstellt die App eine verschlüsselte Sicherheitskopie. Wenn die App zurückgesetzt wird oder du das Telefon wechselst, findest du sie mit deinem Wiederherstellungscode wieder: Bewahre ihn jetzt sicher auf, es dauert 10 Sekunden.",
+"Salva il codice di recupero": "Wiederherstellungscode sichern",
+"codice di recupero": "Wiederherstellungscode",
+"Il gestore delle password non e' disponibile: invia il codice a te stesso o scrivilo su un foglio": "Der Passwortmanager ist nicht verfügbar: Schicke dir den Code selbst oder schreibe ihn auf Papier",
+"Il codice e' stato salvato?": "Wurde der Code gespeichert?",
+"Google ti ha chiesto se salvare la password e hai toccato Salva? Se il messaggio non e' comparso, usa Invia a me stesso o scrivi il codice su un foglio.": "Hat Google gefragt, ob das Passwort gespeichert werden soll, und hast du auf Speichern getippt? Wenn die Meldung nicht erschienen ist, nutze An mich senden oder schreibe den Code auf Papier.",
+"Si', e' salvato": "Ja, gespeichert",
+"Codice di recupero di myFinances on FIRE: {c}. Serve per ritrovare i dati se l'app si azzera o cambi telefono. Non darlo a nessuno.": "Wiederherstellungscode für myFinances on FIRE: {c}. Er wird gebraucht, um die Daten wiederzufinden, wenn die App zurückgesetzt wird oder du das Telefon wechselst. Gib ihn niemandem.",
+"Codice copiato: incollalo nelle tue note o in un messaggio a te stesso": "Code kopiert: Füge ihn in deine Notizen oder in eine Nachricht an dich selbst ein",
+"Tieni premuto sul codice per copiarlo.": "Halte den Code gedrückt, um ihn zu kopieren.",
+"Preparo il codice di recupero...": "Wiederherstellungscode wird vorbereitet...",
+"Ogni giorno l'app salva una copia cifrata di tutti i tuoi dati sul servizio myFinances. Se l'app si azzera o cambi telefono, la ritrovi con il codice di recupero.": "Jeden Tag speichert die App eine verschlüsselte Kopie aller deiner Daten im myFinances-Dienst. Wenn die App zurückgesetzt wird oder du das Telefon wechselst, findest du sie mit dem Wiederherstellungscode wieder.",
+"L'ultima copia non e' riuscita": "Die letzte Kopie ist fehlgeschlagen",
+"La prima copia parte tra poco": "Die erste Kopie startet in Kürze",
+"Ultima copia: ": "Letzte Kopie: ",
+" · controllata ": " · geprüft ",
+", nessuna modifica": ", keine Änderungen",
+"Serve la connessione a internet.": "Eine Internetverbindung ist nötig.",
+"Copia in corso...": "Kopie läuft...",
+"Fai una copia adesso": "Jetzt kopieren",
+"Il tuo codice di recupero": "Dein Wiederherstellungscode",
+"Codice di recupero": "Wiederherstellungscode",
+"Conservalo come la chiave di casa: senza codice la copia non si apre e nessuno puo' recuperarla al posto tuo, nemmeno chi gestisce il servizio. Chi ha il codice puo' leggere i tuoi dati: non darlo a nessuno.": "Bewahre ihn auf wie deinen Hausschlüssel: Ohne Code lässt sich die Kopie nicht öffnen und niemand kann sie für dich wiederherstellen, auch nicht der Betreiber des Dienstes. Wer den Code hat, kann deine Daten lesen: Gib ihn niemandem.",
+"Salva in Google Password Manager": "Im Google Passwortmanager speichern",
+"Invia a me stesso": "An mich senden",
+"Codice salvato in Google Password Manager": "Code im Google Passwortmanager gespeichert",
+"Codice inviato a te stesso": "Code an dich selbst gesendet",
+"Codice scritto su un foglio": "Code auf Papier notiert",
+"Codice usato per ritrovare i dati": "Code zum Wiederfinden der Daten verwendet",
+"Codice al sicuro": "Code sicher aufbewahrt",
+"Hai scritto il codice?": "Hast du den Code notiert?",
+"Controlla carattere per carattere: {c}": "Prüfe Zeichen für Zeichen: {c}",
+"Si', l'ho scritto": "Ja, notiert",
+"L'ho scritto su un foglio": "Ich habe ihn auf Papier notiert",
+"Altre opzioni": "Weitere Optionen",
+"Copia automatica ogni giorno": "Automatische Kopie jeden Tag",
+"Nuovo codice": "Neuer Code",
+"Cancella la copia online": "Online-Kopie löschen",
+"Nuovo codice: la copia con il codice attuale viene cancellata e ne nasce una nuova. Serve se il codice e' finito in mani sbagliate.": "Neuer Code: Die Kopie mit dem aktuellen Code wird gelöscht und eine neue entsteht. Nutze das, wenn der Code in falsche Hände geraten ist.",
+"Con i dati di esempio la copia automatica e' spenta: parte quando inizi con i tuoi dati.": "Mit Beispieldaten ist die automatische Kopie aus: Sie startet, sobald du mit deinen eigenen Daten beginnst.",
+"La copia automatica non e' disponibile in questa versione dell'app: usa il backup su file.": "Die automatische Kopie ist in dieser Version der App nicht verfügbar: Nutze das Backup als Datei.",
+"Backup su file": "Backup als Datei",
+"Un file che contiene tutto: movimenti, regole, budget e parametri FIRE. Serve anche per passare i dati a un altro telefono.": "Eine Datei mit allem: Umsätze, Regeln, Budget und FIRE-Einstellungen. Damit kannst du die Daten auch auf ein anderes Telefon übertragen.",
+"Scarica il file": "Datei herunterladen",
+"Ultimo file il ": "Letzte Datei am ",
+"Il file contiene anche il codice di accesso personale: tienilo privato.": "Die Datei enthält auch den persönlichen Zugangscode: Halte sie privat.",
+"Tienilo privato: dentro ci sono le tue finanze.": "Halte sie privat: Darin stecken deine Finanzen.",
+"Memoria del telefono: protetta dalla pulizia automatica del browser.": "Telefonspeicher: vor der automatischen Bereinigung des Browsers geschützt.",
+"Memoria del telefono: il browser la puo' liberare se manca spazio. Installa l'app sulla schermata Home per proteggerla.": "Telefonspeicher: Der Browser kann ihn freigeben, wenn Platz fehlt. Installiere die App auf dem Startbildschirm, um ihn zu schützen.",
+"Creare un nuovo codice?": "Neuen Code erstellen?",
+"La copia online con il codice attuale viene cancellata e ne nasce una nuova. Poi dovrai mettere al sicuro il nuovo codice.": "Die Online-Kopie mit dem aktuellen Code wird gelöscht und eine neue entsteht. Danach musst du den neuen Code sicher aufbewahren.",
+"Cancellare la copia online?": "Online-Kopie löschen?",
+"La copia di sicurezza viene cancellata dal servizio e la copia automatica si spegne. I dati su questo telefono restano.": "Die Sicherheitskopie wird aus dem Dienst gelöscht und die automatische Kopie ausgeschaltet. Die Daten auf diesem Telefon bleiben.",
+"Copia online cancellata": "Online-Kopie gelöscht",
+"Il codice non e' completo o c'e' un errore di battitura: sono 24 caratteri, lettere e numeri. Trattini e spazi non contano.": "Der Code ist unvollständig oder hat einen Tippfehler: Er hat 24 Zeichen, Buchstaben und Zahlen. Bindestriche und Leerzeichen zählen nicht.",
+"Cerco la copia...": "Suche die Kopie...",
+"Scrivi il codice di recupero che l'app ti ha dato quando hai iniziato: 24 caratteri, lettere e numeri. Trattini e spazi non contano.": "Gib den Wiederherstellungscode ein, den dir die App zu Beginn gegeben hat: 24 Zeichen, Buchstaben und Zahlen. Bindestriche und Leerzeichen zählen nicht.",
+"Nessun codice salvato in Google su questo telefono": "Kein Code in Google auf diesem Telefon gespeichert",
+"Usa il codice salvato in Google": "In Google gespeicherten Code verwenden",
+"Ritrova i tuoi dati": "Deine Daten wiederfinden",
+"Cerca la copia": "Kopie suchen",
+"Copia precedente trovata": "Frühere Kopie gefunden",
+"Copia trovata": "Kopie gefunden",
+"Salvata ": "Gespeichert ",
+"Con la tua famiglia: si riallinea da sola": "Mit deiner Familie: Sie gleicht sich von selbst wieder ab",
+"Con la famiglia di {n}: si riallinea da sola": "Mit der Familie von {n}: Sie gleicht sich von selbst wieder ab",
+"I dati attuali su questo telefono verranno sostituiti.": "Die aktuellen Daten auf diesem Telefon werden ersetzt.",
+"Usa la copia precedente, del {d}": "Frühere Kopie vom {d} verwenden",
+"Bentornato: i tuoi dati sono di nuovo qui": "Willkommen zurück: Deine Daten sind wieder da"
 }
 };
 
@@ -2671,7 +3000,8 @@ T.newState = () => ({
   rules: [], txs: [], vacations: [], fixed: [],
   budget: { preset: "attuale", vacationYear: 0, investMonthly: 0 },
   fire: clone(T.FIRE_DEFAULTS),
-  csvProfiles: [], imports: [], meta: { lastBackup: null, lastSaved: null, v14: true, v19: true, v110: true }, bank: T.bankDefaults(), family: null, portfolio: null
+  csvProfiles: [], imports: [], meta: { lastBackup: null, lastSaved: null, v14: true, v19: true, v110: true }, bank: T.bankDefaults(), family: null, portfolio: null,
+  cloud: null   /* copia di sicurezza automatica (17-cloud.js): il codice nasce alla fine della configurazione */
 });
 
 /* migrazioni future: ogni versione dello schema aggiunge un passo */
@@ -2683,6 +3013,11 @@ T.migrate = st => {
   st.fire = Object.assign(clone(T.FIRE_DEFAULTS), st.fire);
   st.budget = Object.assign(base.budget, st.budget);
   st.bank = Object.assign(T.bankDefaults(), st.bank || {});
+  /* 1.11: copia di sicurezza automatica; l'indirizzo del servizio si scrive senza spazi (https:// lo aggiunge l'app) */
+  if (st.cloud && typeof st.cloud === "object" && T.CLOUD_DEFAULTS) st.cloud = Object.assign({}, T.CLOUD_DEFAULTS, st.cloud);
+  if (st.bank.url) st.bank.url = String(st.bank.url).trim();
+  /* 1.11.1: un indirizzo salvato uguale a quello dell'app non serve: il telefono segue l'indirizzo dell'app (servizio.json), il codice di accesso resta */
+  if (st.bank.url && T.SERVICE_URL && T.normUrl && T.normUrl(st.bank.url) === T.normUrl(T.SERVICE_URL)) st.bank.url = "";
   /* 1.4: soglia FIRE predefinita al 90% e colori delle categorie nella nuova tavolozza */
   if (!st.meta.v14) {
     if (st.fire.confidence === 0.85) st.fire.confidence = 0.9;
@@ -2797,8 +3132,9 @@ T.save = (st, now) => {
 };
 
 /* backup: un solo file JSON, leggibile, che contiene tutto */
-/* il backup non contiene le chiavi della famiglia: chi ha il file non entra nella famiglia */
-T.makeBackup = st => ({ app: T.APP.id, kind: "backup", schema: T.APP.schema, version: T.APP.version, exported: new Date().toISOString(), state: Object.assign({}, st, { family: null }) });
+/* il backup su file non contiene le chiavi della famiglia (chi ha il file non entra nella famiglia)
+   ne' il codice della copia di sicurezza (chi ripristina il file su un altro telefono tiene la copia di quel telefono) */
+T.makeBackup = st => ({ app: T.APP.id, kind: "backup", schema: T.APP.schema, version: T.APP.version, exported: new Date().toISOString(), state: Object.assign({}, st, { family: null, cloud: null }) });
 T.readBackup = obj => {
   if (!obj || !(obj.app === T.APP.id || obj.app === "traguardo") || !obj.state) throw new Error(T.tr("Questo file non e' un backup di ") + T.APP.name);
   if ((obj.schema || 1) > T.APP.schema) throw new Error(T.tr("Il backup arriva da una versione piu' recente dell'app: aggiorna l'app e riprova"));
@@ -3710,12 +4046,16 @@ T.simulateFire = (st, override) => {
 };
 })();
 
-/* myFinances on FIRE · collegamento automatico con la banca (open banking, sola lettura)
-   L'app parla solo con il ponte dell'utente (ponte/worker.js); il ponte parla con Enable Banking. */
+/* myFinances on FIRE · servizio myFinances e collegamento automatico con la banca (open banking, sola lettura)
+   L'app parla solo con il servizio myFinances (ponte/worker.js): copie di sicurezza e famiglia per tutti,
+   Revolut (tramite Enable Banking) e Interactive Brokers solo per chi ha il codice di accesso personale. */
 "use strict";
 (function () {
-/* versione del ponte che questa app si aspetta (ponte/worker.js) */
-T.BRIDGE_VERSION = "1.2.0";
+/* versione del servizio che questa app si aspetta (ponte/worker.js) */
+T.BRIDGE_VERSION = "2.0.0";
+/* indirizzo del servizio scritto nell'app: lo inserisce build.py dal file servizio.json del repository */
+T.SERVICE_URL = "https://myfinances-bridge.marco-ceccano.workers.dev";
+if (/^__/.test(T.SERVICE_URL)) T.SERVICE_URL = "";
 T.verCmp = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; };
 T.BANK_DEFAULTS = { url: "", token: "", country: "LT", aspsp: "Revolut", session: null, validUntil: null, accounts: [],
   lastSync: null, lastResult: null, lastError: null, auto: true, pendingState: null, cursors: {} };
@@ -3725,27 +4065,63 @@ T.bankConnected = st => !!(st.bank && st.bank.session && st.bank.accounts && st.
 T.bankExpired = st => !!(st.bank && st.bank.validUntil && Date.parse(st.bank.validUntil) < Date.now());
 T.bankDaysLeft = st => st.bank && st.bank.validUntil ? Math.floor((Date.parse(st.bank.validUntil) - Date.now()) / 864e5) : null;
 
+/* indirizzo: "https://" si aggiunge da solo, niente spazi ne' barre finali */
+T.normUrl = u => {
+  let s = String(u || "").replace(/\s+/g, "");
+  if (!s) return "";
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = "https://" + s.replace(/^\/+/, "");
+  return s.replace(/\/+$/, "");
+};
+/* indirizzo in uso: quello personalizzato (Impostazioni avanzate) oppure quello dell'app */
+T.serviceUrl = st => T.normUrl((st && st.bank && st.bank.url) || T.SERVICE_URL);
+/* dall'app aperta come file locale il servizio non risponde (origine "null"): niente servizio */
+const webPage = () => { try { return typeof location === "undefined" || /^https?:$/.test(location.protocol); } catch (e) { return true; } };
+T.hasService = st => webPage() && /^https?:\/\/[^/\s]+/i.test(T.serviceUrl(st));
+T.customService = st => !!(st && st.bank && st.bank.url && T.normUrl(st.bank.url) !== T.normUrl(T.SERVICE_URL));
+/* funzioni personali (Revolut automatico, Interactive Brokers): servono il servizio e il codice di accesso */
+T.privateAccess = st => !!(st && st.bank && st.bank.token && T.hasService(st));
+
 T.bankErrorText = (status, d) => {
   const e = (d && d.error) || "", det = String((d && (d.detail || d.message)) || "");
-  if (status === 401 || e === "unauthorized") return T.tr("Il codice di accesso non corrisponde a quello impostato nel ponte (APP_TOKEN).");
-  if (e === "origin_not_allowed") return T.tr("Il ponte non accetta richieste da questo indirizzo: controlla ALLOWED_ORIGIN.");
+  if (status === 401 || e === "unauthorized") return T.tr("Il codice di accesso personale non corrisponde a quello impostato nel servizio (APP_TOKEN).");
+  if (e === "origin_not_allowed") return T.tr("Il servizio non accetta richieste da questo indirizzo: controlla ALLOWED_ORIGIN.");
+  if (status === 405 || e === "method_not_allowed") return T.tr("L'indirizzo del servizio non e' giusto: deve essere quello del Worker su Cloudflare (finisce con workers.dev).");
+  if (e === "too_many_requests" || status === 429 && !det) return T.tr("Troppe richieste al servizio: riprova tra un'ora.");
+  if (e === "bank_not_configured") return T.tr("Nel servizio manca la configurazione di Enable Banking (EB_APP_ID, EB_PRIVATE_KEY, REDIRECT_URL).");
   if (/EXPIRED|REVOKED|CLOSED|INVALID_SESSION|SESSION_NOT|access.?expired|consent/i.test(det)) return T.tr("Il consenso Revolut e' scaduto o e' stato revocato: ricollega Revolut.");
   if (/REDIRECT/i.test(det)) return T.tr("L'indirizzo di ritorno non e' registrato su Enable Banking: controlla REDIRECT_URL e gli Allowed redirect URLs.");
   if (/NOT_ACTIVE|inactive|not active|NOT_ACTIVATED/i.test(det)) return T.tr("L'applicazione Enable Banking non e' ancora attiva: collega il tuo conto dal Control Panel.");
-  if (/kid|JWT|signature|token/i.test(det)) return T.tr("Enable Banking non riconosce la firma: controlla EB_APP_ID e EB_PRIVATE_KEY nel ponte.");
+  if (/kid|JWT|signature|token/i.test(det)) return T.tr("Enable Banking non riconosce la firma: controlla EB_APP_ID e EB_PRIVATE_KEY nel servizio.");
   if (e === "bank_not_found") return T.tr("Revolut non e' disponibile per il paese scelto: prova un altro paese.");
   if (status === 429 || /TOO_MANY|rate/i.test(det)) return T.tr("Troppe richieste alla banca: riprova tra qualche ora.");
   return T.tr("Errore ") + status + (e ? " (" + e + ")" : "") + (det ? ": " + det.slice(0, 180) : "");
 };
-T.bankCall = async (st, path, body) => {
-  const B = st.bank;
-  if (!B || !B.url || !B.token) throw new Error(T.tr("Il ponte non e' configurato: inserisci indirizzo e codice di accesso."));
+const fail = (msg, status, data) => { const err = new Error(msg); err.status = status; err.data = data; return err; };
+/* chiamata al servizio myFinances. auth: false = senza codice di accesso (funzioni per tutti) */
+T.svcCall = async (st, path, body, auth) => {
+  const base = T.serviceUrl(st);
+  if (!base) throw fail(T.tr("Il servizio myFinances non e' disponibile in questa versione dell'app."), 0, { error: "no_service" });
+  const tok = auth === false ? "" : String((st && st.bank && st.bank.token) || "").trim();
+  const headers = { "Content-Type": "application/json" };
+  if (tok) headers.Authorization = "Bearer " + tok;
   let r;
-  try { r = await fetch(B.url.trim().replace(/\/+$/, "") + path, { method: "POST", headers: { "Authorization": "Bearer " + B.token.trim(), "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }); }
-  catch (e) { throw new Error(T.tr("Il ponte non risponde: controlla l'indirizzo e la connessione.")); }
+  try { r = await fetch(base + path, { method: "POST", headers, body: JSON.stringify(body || {}) }); }
+  catch (e) { throw fail(T.tr("Il servizio myFinances non risponde: controlla la connessione e riprova."), 0, { error: "offline" }); }
   let d = null; try { d = await r.json(); } catch (e) { }
-  if (!r.ok) { const err = new Error(T.bankErrorText(r.status, d)); err.status = r.status; err.data = d; throw err; }
+  if (!r.ok) {
+    /* servizio di una versione precedente: le funzioni nuove non esistono ancora o chiedono il codice di accesso */
+    const e = d && d.error;
+    if ((r.status === 404 && e === "not_found") || (r.status === 401 && !tok && e === "unauthorized"))
+      throw fail(T.tr("Il servizio myFinances e' di una versione precedente: chi lo gestisce deve aggiornarlo alla {v}.", { v: T.BRIDGE_VERSION }), r.status, Object.assign({ old: true }, d || {}));
+    throw fail(T.bankErrorText(r.status, d), r.status, d);
+  }
   return d;
+};
+/* funzioni personali: servono il codice di accesso */
+T.bankCall = async (st, path, body) => {
+  if (!T.hasService(st)) throw fail(T.tr("Il servizio myFinances non e' disponibile in questa versione dell'app."), 0, { error: "no_service" });
+  if (!st.bank || !st.bank.token) throw fail(T.tr("Serve il codice di accesso personale: inseriscilo in Altro > Impostazioni avanzate."), 0, { error: "no_token" });
+  return T.svcCall(st, path, body);
 };
 
 /* movimento Enable Banking -> riga di import */
@@ -3810,8 +4186,8 @@ T.bankSync = async (st, opt) => {
 };
 })();
 
-/* myFinances on FIRE · famiglia: una copia condivisa, cifrata sul telefono, custodita dal ponte.
-   - La chiave (AES-GCM 256) nasce sul telefono di chi crea la famiglia e passa solo nel QR: il ponte e Cloudflare vedono dati illeggibili.
+/* myFinances on FIRE · famiglia: una copia condivisa, cifrata sul telefono, custodita dal servizio myFinances.
+   - La chiave (AES-GCM 256) nasce sul telefono di chi crea la famiglia e passa solo nel QR: il servizio e Cloudflare vedono dati illeggibili.
    - Ogni telefono tiene la "base" dell'ultimo allineamento e unisce a tre vie (base, locale, remoto) voce per voce:
      vince chi ha cambiato; se cambiano tutti e due la stessa voce, vince l'ultima modifica arrivata.
    - Il FIRE e il reddito li gestisce chi ha creato la famiglia (ruolo "master"); gli altri li vedono. */
@@ -3921,6 +4297,7 @@ T.famApply = (st, sh, role, keepLocalRetire) => {
 
 /* cifratura: JSON compresso (gzip) e cifrato AES-GCM, con l'identificativo della famiglia come dato associato */
 const gz = async (bytes, on) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(on ? new CompressionStream("gzip") : new DecompressionStream("gzip"))).arrayBuffer());
+T.gzip = gz;
 const aes = k => crypto.subtle.importKey("raw", b64u.dec(k), "AES-GCM", false, ["encrypt", "decrypt"]);
 T.famEncrypt = async (F, obj) => {
   let bytes = te.encode(JSON.stringify(obj)), g = "r";
@@ -3939,26 +4316,28 @@ T.famDecrypt = async (F, data) => {
   return JSON.parse(td.decode(bytes));
 };
 
-/* collegamento da mettere nel QR: [versione, famiglia, chiave, ponte, codice del ponte, nome di chi invita] */
+/* collegamento da mettere nel QR: [versione, famiglia, chiave, indirizzo del servizio, codice di accesso, nome di chi invita].
+   Indirizzo e codice di accesso possono essere vuoti: il servizio dell'app basta per la famiglia;
+   il codice di accesso c'e' solo se chi invita ha le funzioni personali (Revolut automatico, Interactive Brokers). */
 T.famLink = (st, appUrl) => {
   const F = st.family;
-  return appUrl + "#famiglia=" + b64u.enc(te.encode(JSON.stringify([1, F.id, F.key, st.bank.url, st.bank.token, F.master || F.name || ""])));
+  return appUrl + "#famiglia=" + b64u.enc(te.encode(JSON.stringify([1, F.id, F.key, T.serviceUrl(st), st.bank.token || "", F.master || F.name || ""])));
 };
 T.famParse = str => {
   const m = String(str || "").trim().match(/#famiglia=([\w-]+)/) || String(str || "").trim().match(/^([\w-]{60,})$/);
   if (!m) return null;
   try {
     const a = JSON.parse(td.decode(b64u.dec(m[1])));
-    if (!Array.isArray(a) || a[0] !== 1 || !/^[\w-]{20,64}$/.test(a[1]) || b64u.dec(a[2]).length !== 32 || !/^https:\/\//.test(a[3]) || !a[4]) return null;
-    return { fid: a[1], key: a[2], url: a[3], token: a[4], name: a[5] || "" };
+    if (!Array.isArray(a) || a[0] !== 1 || !/^[\w-]{20,64}$/.test(a[1]) || b64u.dec(a[2]).length !== 32 || (a[3] && !/^https?:\/\/[^/\s]+/.test(a[3]))) return null;
+    return { fid: a[1], key: a[2], url: a[3] || "", token: a[4] || "", name: a[5] || "" };
   } catch (e) { return null; }
 };
 
-const famCall = (st, body) => T.bankCall({ bank: { url: st.bank.url, token: st.bank.token } }, "/family", body);
+/* la famiglia e' una funzione per tutti: il codice di accesso, se c'e', va solo per i servizi di una versione precedente */
+const famCall = (st, body) => T.svcCall(st, "/family", body);
 const famError = e => {
   const code = e && e.data && e.data.error;
-  if (code === "not_found" && e.status === 404) return new Error(T.tr("Il ponte e' di una versione precedente: in Cloudflare incolla il nuovo ponte/worker.js (versione 1.1.0) e premi Deploy (vedi la guida)."));
-  if (code === "family_storage_missing") return new Error(T.tr("Il ponte non ha ancora lo spazio per la famiglia: in Cloudflare aggiungi al Worker un KV namespace chiamato FAMIGLIA (vedi la guida)."));
+  if (code === "family_storage_missing") return new Error(T.tr("Il servizio myFinances non ha ancora lo spazio dati: chi lo gestisce deve aggiungere al Worker un KV namespace chiamato FAMIGLIA."));
   return e;
 };
 T.famBase = { get: () => T.storage.getKey("famBase"), set: v => T.storage.setKey("famBase", v), del: () => T.storage.delKey("famBase") };
@@ -3970,7 +4349,7 @@ const touch = F => {
 
 /* crea la famiglia con i dati di questo telefono */
 T.famCreate = async (st, name) => {
-  if (!st.bank.url || !st.bank.token) throw new Error(T.tr("Prima configura il ponte in Collegamento automatico."));
+  if (!T.hasService(st)) throw new Error(T.tr("Il servizio myFinances non e' disponibile in questa versione dell'app."));
   const F = { id: T.randomToken(18), key: T.randomToken(32), role: "master", name: name || "", master: name || "", device: T.randomToken(9), ver: 0, devices: {}, created: now() };
   const prev = st.family; st.family = F; touch(F);
   const sh = T.famShared(st); sh.by = F.name; sh.at = now();
@@ -3983,12 +4362,13 @@ T.famCreate = async (st, name) => {
 T.famJoin = async (p, name, lang) => {
   const F = { id: p.fid, key: p.key, role: "member", name: name || "", master: p.name || "", device: T.randomToken(9), ver: 0, devices: {}, joined: now() };
   let got;
-  try { got = await T.bankCall({ bank: { url: p.url, token: p.token } }, "/family", { op: "get", fid: F.id }); }
+  try { got = await T.svcCall({ bank: { url: p.url || "", token: p.token || "" } }, "/family", { op: "get", fid: F.id }); }
   catch (e) { if (e.status === 404) throw new Error(T.tr("Questa famiglia non esiste piu': chiedi un QR nuovo.")); throw famError(e); }
   const sh = await T.famDecrypt(F, got.data);
   const st = T.newState();
   st.family = F; T.famApply(st, sh, "member", false);
-  st.bank.url = p.url; st.bank.token = p.token;
+  /* indirizzo salvato solo se diverso da quello dell'app (cosi' segue l'app se un giorno cambia) */
+  st.bank.url = p.url && T.normUrl(p.url) !== T.normUrl(T.SERVICE_URL) ? T.normUrl(p.url) : ""; st.bank.token = p.token || "";
   st.profile.lang = lang || st.profile.lang; st.profile.onboarded = true; st.meta.v14 = true;
   F.ver = got.ver; F.devices = copy(sh.devices || {});
   await T.famBase.set(JSON.stringify(sh)); F.lastSync = now();
@@ -4198,7 +4578,7 @@ T.qrSvg = (text, px, label) => {
 })();
 
 /* myFinances on FIRE · Interactive Brokers: lettura del report Flex (sola lettura) e portafoglio
-   Il ponte scarica il report con il token che resta su Cloudflare; qui si legge l'XML e si tiene una sintesi. */
+   Il servizio myFinances scarica il report con il token che resta su Cloudflare; qui si legge l'XML e si tiene una sintesi. */
 "use strict";
 (function () {
 /* lettura semplice dell'XML Flex: elementi con attributi, senza librerie */
@@ -4308,9 +4688,9 @@ T.parseFlex = (xml, today) => {
 /* errori di Interactive Brokers in parole semplici */
 T.ibkrErrorText = (code, msg) => {
   code = String(code || "");
-  if (code === "1012") return T.tr("Il token di Interactive Brokers e' scaduto: generane uno nuovo (Flex Web Service) e aggiornalo nel ponte come IBKR_TOKEN.");
-  if (code === "1015") return T.tr("Il token di Interactive Brokers non e' valido: ricopialo nel ponte come IBKR_TOKEN.");
-  if (code === "1014") return T.tr("Il numero della Flex Query non e' valido: controlla IBKR_QUERY_ID nel ponte (deve essere una Activity Flex Query).");
+  if (code === "1012") return T.tr("Il token di Interactive Brokers e' scaduto: generane uno nuovo (Flex Web Service) e aggiornalo nel servizio (Worker su Cloudflare) come IBKR_TOKEN.");
+  if (code === "1015") return T.tr("Il token di Interactive Brokers non e' valido: ricopialo nel servizio (Worker su Cloudflare) come IBKR_TOKEN.");
+  if (code === "1014") return T.tr("Il numero della Flex Query non e' valido: controlla IBKR_QUERY_ID nel servizio (deve essere una Activity Flex Query).");
   if (code === "1013") return T.tr("Il token e' limitato a un indirizzo IP: generane uno nuovo lasciando vuoto il campo IP.");
   if (code === "1011") return T.tr("Il Flex Web Service non e' attivo: attivalo in Interactive Brokers (Flex Web Service Configuration).");
   if (code === "1018" || code === "1025") return T.tr("Troppe richieste a Interactive Brokers: riprova tra qualche minuto.");
@@ -4355,17 +4735,16 @@ T.pfMerge = (old, rep) => {
   return T.pfSeal(P);
 };
 
-/* scarica dal ponte, legge e salva; aggiorna il patrimonio del FIRE se collegato */
+/* scarica dal servizio, legge e salva; aggiorna il patrimonio del FIRE se collegato */
 T.ibkrSync = async st => {
-  if (!st.bank || !st.bank.url || !st.bank.token) throw new Error(T.tr("Il ponte non e' configurato: inseriscilo prima in Collegamento automatico."));
+  if (!T.privateAccess(st)) throw new Error(T.tr("Serve il codice di accesso personale: inseriscilo in Altro > Impostazioni avanzate."));
   let d;
   try { d = await T.bankCall(st, "/ibkr", {}); }
   catch (e) {
     const x = e.data || {};
-    if (x.error === "ibkr_not_configured") throw new Error(T.tr("Nel ponte mancano IBKR_TOKEN e IBKR_QUERY_ID (vedi la guida)."));
+    if (x.error === "ibkr_not_configured") throw new Error(T.tr("Nel servizio mancano IBKR_TOKEN e IBKR_QUERY_ID (vedi la guida)."));
     if (x.error === "ibkr_error") throw new Error(T.ibkrErrorText(x.code, x.message));
     if (x.error === "ibkr_pending") throw new Error(T.ibkrErrorText("1019"));
-    if (x.error === "not_found") throw new Error(T.tr("Il ponte e' di una versione precedente: in Cloudflare incolla il nuovo ponte/worker.js (versione 1.2.0) e premi Deploy."));
     throw e;
   }
   const rep = T.parseFlex(d && d.xml);
@@ -4532,6 +4911,120 @@ T.pfLook = (st, minShare) => {
 };
 })();
 
+/* myFinances on FIRE · copia di sicurezza automatica: cifrata sul telefono, custodita dal servizio myFinances.
+   - Il codice di recupero (24 caratteri, gli ultimi 2 sono di controllo) nasce sul telefono.
+     Da lui derivano, con HKDF-SHA256: l'identificativo della copia, la chiave di scrittura e la chiave di cifratura.
+   - Il servizio riceve solo l'identificativo, la chiave di scrittura (ne tiene l'impronta) e dati cifrati AES-GCM:
+     senza il codice nessuno puo' aprire la copia, nemmeno chi gestisce il servizio. Per questo il codice va conservato.
+   - Nella copia c'e' tutto lo stato del telefono, famiglia compresa; non c'e' il codice stesso. */
+"use strict";
+(function () {
+const te = new TextEncoder(), td = new TextDecoder();
+/* alfabeto di Crockford: niente I, L, O, U, cosi' non si confondono con 1, 0 e V */
+const ALPHA = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const BODY = 22, CHECK = 2;
+const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+const checkOf = async body => {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode("myfinances-code|" + body)));
+  const n = (h[0] << 2) | (h[1] >> 6);
+  return ALPHA[(n >> 5) & 31] + ALPHA[n & 31];
+};
+T.CLOUD_DEFAULTS = { code: "", on: true, saved: false, savedHow: null, created: null, lastAt: null, lastTry: null, lastError: null, checked: null, print: null, size: 0 };
+
+/* codice nuovo: 22 caratteri casuali (110 bit) + 2 di controllo, a gruppi di 4 */
+T.cloudFormat = c => String(c).replace(/(.{4})(?=.)/g, "$1-");
+T.cloudNewCode = async () => {
+  const b = crypto.getRandomValues(new Uint8Array(BODY));
+  let body = ""; for (const x of b) body += ALPHA[x & 31];
+  return T.cloudFormat(body + await checkOf(body));
+};
+/* quello che scrive l'utente: maiuscole, senza spazi e trattini; O, I, L, U diventano 0, 1, 1, V */
+T.cloudClean = s => String(s || "").toUpperCase().replace(/[\s\-_.,:;\u00b7\u2013\u2014]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1").replace(/U/g, "V");
+/* codice valido (formattato) oppure null se manca un carattere o c'e' un errore di battitura */
+T.cloudValid = async s => {
+  const c = T.cloudClean(s);
+  if (c.length !== BODY + CHECK || [...c].some(ch => ALPHA.indexOf(ch) < 0)) return null;
+  return (await checkOf(c.slice(0, BODY))) === c.slice(BODY) ? T.cloudFormat(c) : null;
+};
+/* completa lo stato della copia senza sostituire l'oggetto (le schermate aperte restano legate allo stesso) */
+T.cloudEnsure = async st => {
+  if (!st.cloud || typeof st.cloud !== "object") st.cloud = {};
+  for (const k in T.CLOUD_DEFAULTS) if (st.cloud[k] === undefined) st.cloud[k] = T.CLOUD_DEFAULTS[k];
+  if (!st.cloud.code) { st.cloud.code = await T.cloudNewCode(); st.cloud.created = new Date().toISOString(); st.cloud.saved = false; }
+  return st.cloud;
+};
+
+/* chiavi dal codice (tenute in memoria per non ricalcolarle) */
+const KEYS = new Map();
+T.cloudKeys = async code => {
+  const c = T.cloudClean(code).slice(0, BODY);
+  if (KEYS.has(c)) return KEYS.get(c);
+  const ikm = await crypto.subtle.importKey("raw", te.encode(c), "HKDF", false, ["deriveBits", "deriveKey"]);
+  const p = info => ({ name: "HKDF", hash: "SHA-256", salt: te.encode("myfinances-backup-v1"), info: te.encode(info) });
+  const k = {
+    id: hex(await crypto.subtle.deriveBits(p("id"), ikm, 256)),
+    wk: hex(await crypto.subtle.deriveBits(p("write"), ikm, 256)),
+    key: await crypto.subtle.deriveKey(p("encrypt"), ikm, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"])
+  };
+  KEYS.set(c, k);
+  return k;
+};
+/* JSON compresso (gzip) e cifrato AES-GCM, con l'identificativo come dato associato: stesso formato della famiglia */
+T.cloudSeal = async (k, obj) => {
+  let bytes = te.encode(JSON.stringify(obj)), g = "r";
+  if (typeof CompressionStream === "function") { bytes = await T.gzip(bytes, true); g = "g"; }
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: te.encode(k.id) }, k.key, bytes));
+  return "v1." + g + "." + T.b64u.enc(iv) + "." + T.b64u.enc(ct);
+};
+T.cloudOpen = async (k, data) => {
+  const p = String(data || "").split(".");
+  if (p.length !== 4 || p[0] !== "v1") throw new Error(T.tr("La copia non e' leggibile."));
+  let bytes;
+  try { bytes = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: T.b64u.dec(p[2]), additionalData: te.encode(k.id) }, k.key, T.b64u.dec(p[3]))); }
+  catch (e) { throw new Error(T.tr("Il codice non apre questa copia.")); }
+  if (p[1] === "g") bytes = await T.gzip(bytes, false);
+  return JSON.parse(td.decode(bytes));
+};
+
+/* che cosa va nella copia: tutto lo stato, famiglia compresa, senza il codice e lo stato della copia */
+T.cloudPayload = st => ({ app: T.APP.id, kind: "cloud", schema: T.APP.schema, version: T.APP.version, exported: new Date().toISOString(), state: Object.assign({}, st, { cloud: null }) });
+/* impronta dei dati (senza date di salvataggio e stato della copia): se non cambia, la copia del giorno non si rifa' */
+T.cloudPrint = async st => {
+  const s = Object.assign({}, st, { cloud: null, meta: Object.assign({}, st.meta, { lastSaved: null }) });
+  return hex(await crypto.subtle.digest("SHA-256", te.encode(JSON.stringify(s)))).slice(0, 32);
+};
+
+/* le chiamate: funzioni per tutti, senza codice di accesso */
+const call = (st, body) => T.svcCall(st, "/v1/backup", body, false);
+const notFound = e => e && e.status === 404 && e.data && e.data.error === "backup_not_found";
+T.cloudPut = async st => {
+  const k = await T.cloudKeys(st.cloud.code);
+  const data = await T.cloudSeal(k, T.cloudPayload(st));
+  const r = await call(st, { op: "put", id: k.id, wk: k.wk, data });
+  return { at: (r && r.at) || new Date().toISOString(), size: data.length };
+};
+/* cerca e apre la copia: restituisce lo stato (gia' controllato e aggiornato alla versione dell'app) */
+T.cloudFetch = async (st, code, which) => {
+  const k = await T.cloudKeys(code);
+  let r;
+  try { r = await call(st, { op: "get", id: k.id, wk: k.wk, which: which === "prev" ? "prev" : undefined }); }
+  catch (e) {
+    if (notFound(e)) { const x = new Error(T.tr("Nessuna copia trovata con questo codice. Controlla di averlo scritto bene.")); x.notFound = true; throw x; }
+    if (e && e.status === 403) throw new Error(T.tr("Il codice non apre questa copia."));
+    throw e;
+  }
+  const obj = await T.cloudOpen(k, r.data);
+  return { st: T.readBackup(obj), at: r.at, size: r.size, prev: r.prev || null, which: which === "prev" ? "prev" : "last" };
+};
+T.cloudInfo = async (st, code) => {
+  const k = await T.cloudKeys(code);
+  try { return await call(st, { op: "info", id: k.id, wk: k.wk }); }
+  catch (e) { if (notFound(e)) return null; throw e; }
+};
+T.cloudDelete = async (st, code) => { const k = await T.cloudKeys(code); return call(st, { op: "delete", id: k.id, wk: k.wk }); };
+})();
+
 /* myFinances on FIRE · dati di esempio inventati (per provare l'app senza dati reali) */
 "use strict";
 (function () {
@@ -4632,6 +5125,50 @@ T.add = (el, kids) => { for (const k of kids.flat(3)) { if (k == null || k === f
 T.s = (tag, attrs, parent) => { const el = document.createElementNS(NS, tag); for (const k in attrs || {}) if (attrs[k] != null) el.setAttribute(k, attrs[k]); if (parent) parent.appendChild(el); return el; };
 T.clear = el => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
 T.$ = id => document.getElementById(id);
+
+/* 1.12: scorrere di lato con il dito su un riquadro: verso destra il periodo precedente, verso sinistra il successivo.
+   Il riquadro segue il dito (frenato se da quella parte non si puo' andare). Lo scorrimento verticale resta alla pagina:
+   in CSS .swipe ha touch-action: pan-y. opt: { prev, next, canPrev?, canNext? } */
+T.swipe = (el, opt) => {
+  const MIN = 60, FLICK = 30, FLICK_MS = 250;
+  let x0 = null, y0 = 0, t0 = 0, dx = 0, axis = null, lastSwipe = 0;
+  const can = d => { const f = d > 0 ? opt.canPrev : opt.canNext; return f ? !!f() : true; };
+  const rest = () => { el.classList.remove("dragging"); el.style.transform = ""; };
+  const follow = (x, y) => {
+    const mx = x - x0, my = y - y0;
+    if (!axis) { if (Math.abs(mx) < 10 && Math.abs(my) < 10) return; axis = Math.abs(mx) > Math.abs(my) ? "x" : "y"; }
+    if (axis !== "x") return;
+    dx = mx; el.classList.add("dragging");
+    el.style.transform = "translateX(" + Math.round(dx * (can(dx) ? 0.5 : 0.12)) + "px)";
+  };
+  el.classList.add("swipe");
+  el.addEventListener("touchstart", e => {
+    const t = e.touches || [];
+    if (t.length !== 1) { x0 = null; rest(); return; }
+    el.classList.remove("slide-next"); el.classList.remove("slide-prev");
+    x0 = t[0].clientX; y0 = t[0].clientY; t0 = Date.now(); dx = 0; axis = null;
+  }, { passive: true });
+  el.addEventListener("touchmove", e => {
+    if (x0 == null) return;
+    const t = e.touches || [];
+    if (t.length !== 1) { x0 = null; rest(); return; }
+    follow(t[0].clientX, t[0].clientY);
+  }, { passive: true });
+  el.addEventListener("touchend", e => {
+    if (x0 == null) return;
+    const p = e.changedTouches && e.changedTouches[0];
+    if (p) follow(p.clientX, p.clientY);
+    x0 = null; rest();
+    if (axis !== "x") return;
+    lastSwipe = Date.now();
+    const far = Math.abs(dx) >= MIN || (Math.abs(dx) >= FLICK && lastSwipe - t0 < FLICK_MS);
+    if (far && can(dx)) (dx > 0 ? opt.prev : opt.next)();
+  });
+  el.addEventListener("touchcancel", () => { x0 = null; rest(); });
+  /* il dito alzato dopo uno scorrimento non apre il giorno che c'era sotto */
+  el.addEventListener("click", e => { if (Date.now() - lastSwipe < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+  return el;
+};
 
 let toastT = null;
 T.toast = msg => { const t = T.$("toast"); t.textContent = T.tr(msg); t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2800); };
@@ -4969,7 +5506,7 @@ T.perfChart = (host, pts, opt) => {
 "use strict";
 (function () {
 const h = T.h;
-const A = T.A = { S: null, view: "home", sub: null, ui: { months: null, cat: null, q: "", page: 0, flow: "spesa", week: null, dayMonth: null }, fire: { key: "", res: null, busy: false } };
+const A = T.A = { S: null, view: "home", sub: null, ui: { months: null, cat: null, q: "", page: 0, flow: "spesa", week: null, dayMonth: null, slide: null }, fire: { key: "", res: null, busy: false } };
 
 A.save = () => T.save(A.S);
 A.changed = () => { A.fire.key = ""; A.save(); A.render(); };
@@ -5100,6 +5637,11 @@ A.daySheet = (day, back) => {
 /* ---------- HOME ---------- */
 A.renderHome = main => {
   const S = A.S, pic = T.picture(S), cov = T.coverage(S);
+  /* 1.12: dopo un cambio di settimana o di mese il riquadro nuovo entra dal lato giusto (una volta sola) */
+  const slide = A.ui.slide; A.ui.slide = null;
+  const slideIn = (el, what) => { if (slide && slide.what === what) el.classList.add(slide.dir < 0 ? "slide-prev" : "slide-next"); };
+  /* 1.11: finche' il codice di recupero non e' al sicuro, lo ricorda per primo */
+  if (A.cloudNeedsSave && A.cloudNeedsSave(S)) main.appendChild(A.cloudCard());
   if (!cov) {
     main.appendChild(h("div.card", h("h2", T.tr("Primo passo")), h("p", T.tr("Importa l'estratto conto della carta che usi per le spese di tutti i giorni (per esempio l'export Revolut). L'app lo legge sul telefono e lo divide in categorie.")),
       h("button.btn.primary.block", { type: "button", onclick: () => A.importFlow() }, T.icon("import"), T.tr("Importa un estratto conto"))));
@@ -5111,15 +5653,19 @@ A.renderHome = main => {
     const isCurrent = ws === thisWeek, past = ws < thisWeek;
     const daysLeft = isCurrent ? 7 - T.daysBetween(ws, T.today()) : 0;
     const col = w.spent > cap ? "var(--bad)" : w.spent > cap * 0.85 ? "var(--warn)" : "var(--ok)";
+    /* 1.12: settimana precedente o successiva con le frecce oppure scorrendo di lato (mai oltre questa settimana) */
+    const goWeek = d => { if (d > 0 && ws >= thisWeek) return; A.ui.week = T.addDays(ws, 7 * d); A.ui.slide = { what: "week", dir: d }; A.render(); };
+    const weekSwipe = { prev: () => goWeek(-1), next: () => goWeek(1), canNext: () => ws < thisWeek };
     const nav = h("div.row.between",
-      h("button.btn.ghost", { type: "button", "aria-label": T.tr("Settimana precedente"), onclick: () => { A.ui.week = T.addDays(ws, -7); A.render(); } }, "\u2039"),
+      h("button.btn.ghost", { type: "button", "aria-label": T.tr("Settimana precedente"), onclick: () => goWeek(-1) }, "\u2039"),
       h("div", { style: { textAlign: "center" } }, h("div", { style: { fontWeight: 650 } }, isCurrent ? T.tr("Questa settimana") : past && !hasThis && ws === T.weekStart(cov.to) ? T.tr("Ultima settimana con dati") : T.tr("Settimana")), h("div.small.muted", T.fmt.dateShort(ws) + " - " + T.fmt.dateShort(w.end))),
-      h("button.btn.ghost", { type: "button", "aria-label": T.tr("Settimana successiva"), disabled: ws >= thisWeek, onclick: () => { A.ui.week = T.addDays(ws, 7); A.render(); } }, "\u203a"));
+      h("button.btn.ghost", { type: "button", "aria-label": T.tr("Settimana successiva"), disabled: ws >= thisWeek, onclick: () => goWeek(1) }, "\u203a"));
     const lines = [h("div.big", A.money(w.spent)), h("div.muted", T.tr("spesi su ") + A.money(cap))];
     if (left >= 0) lines.push(h("div.mid.ok", T.tr("Restano ") + A.money(left)), isCurrent && daysLeft > 0 ? h("div.small.muted", T.tr("per ") + daysLeft + (daysLeft === 1 ? T.tr(" giorno") : T.tr(" giorni")) + ": " + A.money(left / daysLeft) + T.tr(" al giorno")) : null);
     else lines.push(h("div.mid.bad", T.tr("Sforato di ") + A.money(-left)), h("div.small.muted", T.tr("la prossima settimana parte da ") + A.money(Math.max(0, cap + left))));
-    const card = h("div.card", h("h2", T.tr("Budget settimanale")), nav, h("div.ring-wrap", { style: { marginBlockStart: "8px" } }, T.ring(cap ? w.spent / cap : 0, cap ? T.fmt.pct(w.spent / cap) : "-", T.tr("del tetto"), col), h("div", lines)));
+    const card = h("div.card#weekCard", h("h2", T.tr("Budget settimanale")), nav, h("div.ring-wrap", { style: { marginBlockStart: "8px" } }, T.ring(cap ? w.spent / cap : 0, cap ? T.fmt.pct(w.spent / cap) : "-", T.tr("del tetto"), col), h("div", lines)));
     if (cov.to < T.addDays(T.today(), -6) && !T.bankConnected(S)) card.appendChild(h("div.note.warn", { style: { marginBlockStart: "10px" } }, T.tr("Ultimo movimento importato il ") + T.fmt.date(cov.to) + T.tr(". Importa l'estratto per aggiornare la settimana."), " ", h("button.btn.ghost", { type: "button", onclick: () => A.importFlow() }, T.tr("Importa"))));
+    T.swipe(card, weekSwipe); slideIn(card, "week");
     main.appendChild(card);
     /* giorno per giorno: la stessa settimana del riquadro sopra, oppure tutti i giorni del mese */
     const dv = A.dayView();
@@ -5132,11 +5678,13 @@ A.renderHome = main => {
       const hasCur = S.txs.some(t => t.flow === "spesa" && t.d.slice(0, 7) === curM);
       const dm = A.ui.dayMonth && A.ui.dayMonth <= curM && A.ui.dayMonth >= firstM ? A.ui.dayMonth : hasCur ? curM : cov.to.slice(0, 7);
       const days = T.monthDays(S, dm), n = days.length;
+      const goMonth = d => { const m = T.addMonths(dm, d); if (m < firstM || m > curM) return; A.ui.dayMonth = m; A.ui.slide = { what: "month", dir: d }; A.render(); };
       c2.appendChild(h("div.row.between", h("h2", { style: { margin: 0 } }, T.tr("Giorno per giorno")), vseg));
       c2.appendChild(h("div.row.between#monthNav", { style: { marginBlockStart: "6px" } },
-        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese precedente"), disabled: dm <= firstM, onclick: () => { A.ui.dayMonth = T.addMonths(dm, -1); A.render(); } }, "\u2039"),
+        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese precedente"), disabled: dm <= firstM, onclick: () => goMonth(-1) }, "\u2039"),
         h("div", { style: { textAlign: "center" } }, h("div", { style: { fontWeight: 650 } }, T.fmt.month(dm)), h("div.small.muted", T.fmt.dateShort(dm + "-01") + " - " + T.fmt.dateShort(days[n - 1].d))),
-        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese successivo"), disabled: dm >= curM, onclick: () => { A.ui.dayMonth = T.addMonths(dm, 1); A.render(); } }, "\u203a")));
+        h("button.btn.ghost", { type: "button", "aria-label": T.tr("Mese successivo"), disabled: dm >= curM, onclick: () => goMonth(1) }, "\u203a")));
+      T.swipe(c2, { prev: () => goMonth(-1), next: () => goMonth(1), canPrev: () => dm > firstM, canNext: () => dm < curM }); slideIn(c2, "month");
       c2.appendChild(h("p.sub", T.tr("Tocca un giorno per vedere dove hai speso. La linea tratteggiata e' il tetto giornaliero.")));
       const dd = A.dayChartBlock(c2, days, d => A.daySheet(d));
       const capD = T.picture(S).weeklyCap / 7, live = dd.days.filter(d => !d.future && (d.d <= cov.to || T.bankConnected(S)));
@@ -5151,6 +5699,7 @@ A.renderHome = main => {
       c2.appendChild(h("div", { style: { fontWeight: 650, marginBlockStart: "6px" } }, (isCurrent ? T.tr("Questa settimana") : T.tr("Settimana")) + " \u00b7 " + T.fmt.dateShort(ws) + " - " + T.fmt.dateShort(w.end)));
       c2.appendChild(h("p.sub", T.tr("Tocca un giorno per vedere dove hai speso. La linea tratteggiata e' il tetto giornaliero.")));
       A.dayChartBlock(c2, T.weekDays(S, ws), d => A.daySheet(d));
+      T.swipe(c2, weekSwipe); slideIn(c2, "week");
     }
     /* mese */
     const mk = cov.to.slice(0, 7), agg = T.aggregate(S, { months: new Set([mk]) });
@@ -5199,10 +5748,11 @@ A.renderHome = main => {
   if (T.bankConnected(S) && T.bankExpired(S)) tips.push(h("div.li.tap", { onclick: () => A.startConnect() }, h("div.grow", h("div.t", T.tr("Ricollega Revolut")), h("div.d", T.tr("Il consenso e' scaduto il ") + T.fmt.date(B.validUntil.slice(0, 10)) + T.tr(": i movimenti non arrivano piu' da soli."))), h("span.pill.warn", T.tr("Scaduto"))));
   else if (T.bankConnected(S) && left != null && left < 14) tips.push(h("div.li.tap", { onclick: () => A.startConnect() }, h("div.grow", h("div.t", T.tr("Rinnova il collegamento Revolut")), h("div.d", T.tr("Scade tra ") + left + T.tr(" giorni, il ") + T.fmt.date(B.validUntil.slice(0, 10)) + T.tr(". Bastano due tocchi nell'app Revolut."))), h("span.pill.warn", T.tr("Presto"))));
   else if (T.bankConnected(S) && B.lastError) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "collega") }, h("div.grow", h("div.t", T.tr("Aggiornamento Revolut non riuscito")), h("div.d", B.lastError))));
-  else if (!T.bankConnected(S) && B.url) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "collega") }, h("div.grow", h("div.t", T.tr("Completa il collegamento Revolut")), h("div.d", T.tr("Manca il consenso nell'app Revolut")))));
-  { const P = S.portfolio; if (P && P.tokenUntil) { const dl = T.daysBetween(T.today(), P.tokenUntil); if (dl <= 14) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "ibkr") }, h("div.grow", h("div.t", dl < 0 ? T.tr("Il token di Interactive Brokers e' scaduto") : T.tr("Il token di Interactive Brokers scade tra {n} giorni", { n: dl })), h("div.d", T.tr("Generane uno nuovo e aggiornalo nel ponte (IBKR_TOKEN)"))))); } }
+  else if (!T.bankConnected(S) && T.privateAccess(S) && !A.isMember() && (B.lastSync || B.pendingState)) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "collega") }, h("div.grow", h("div.t", T.tr("Completa il collegamento Revolut")), h("div.d", T.tr("Manca il consenso nell'app Revolut")))));
+  { const P = S.portfolio; if (P && P.tokenUntil) { const dl = T.daysBetween(T.today(), P.tokenUntil); if (dl <= 14) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "ibkr") }, h("div.grow", h("div.t", dl < 0 ? T.tr("Il token di Interactive Brokers e' scaduto") : T.tr("Il token di Interactive Brokers scade tra {n} giorni", { n: dl })), h("div.d", T.tr("Generane uno nuovo e aggiornalo nel servizio (IBKR_TOKEN)"))))); } }
   if (S.family && S.family.gone) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "famiglia") }, h("div.grow", h("div.t", T.tr("La famiglia non e' piu' raggiungibile")), h("div.d", T.tr("Chiedi un QR nuovo oppure esci dalla famiglia")))));
-  if (S.txs.length && (!S.meta.lastBackup || T.daysBetween(S.meta.lastBackup.slice(0, 10), T.today()) > 30)) tips.push(h("div.li.tap", { onclick: () => A.exportBackup() }, h("div.grow", h("div.t", T.tr("Fai un backup")), h("div.d", S.meta.lastBackup ? T.tr("Ultimo il ") + T.fmt.date(S.meta.lastBackup.slice(0, 10)) : T.tr("Non ne hai ancora fatto uno. I dati sono solo su questo telefono."))), h("span.pill.warn", T.tr("Consigliato"))));
+  if (A.cloudOn && A.cloudOn(S)) { const C = S.cloud; if (C.lastError && (!C.lastAt || T.daysBetween(C.lastAt.slice(0, 10), T.today()) > 2)) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "copia") }, h("div.grow", h("div.t", T.tr("La copia di sicurezza non riesce")), h("div.d", C.lastError)), h("span.pill.warn", T.tr("Da vedere")))); }
+  else if (S.txs.length && (!S.meta.lastBackup || T.daysBetween(S.meta.lastBackup.slice(0, 10), T.today()) > 30)) tips.push(h("div.li.tap", { onclick: () => A.exportBackup() }, h("div.grow", h("div.t", T.tr("Fai un backup")), h("div.d", S.meta.lastBackup ? T.tr("Ultimo il ") + T.fmt.date(S.meta.lastBackup.slice(0, 10)) : T.tr("Non ne hai ancora fatto uno. I dati sono solo su questo telefono."))), h("span.pill.warn", T.tr("Consigliato"))));
   if (!pic.income) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "profilo") }, h("div.grow", h("div.t", T.tr("Inserisci il reddito netto mensile")), h("div.d", T.tr("Serve per il tasso di risparmio e per il FIRE")))));
   if (!S.fixed.length) tips.push(h("div.li.tap", { onclick: () => A.go("altro", "fissi") }, h("div.grow", h("div.t", T.tr("Aggiungi i costi fissi")), h("div.d", T.tr("Affitto, cassa malati, leasing, bollette")))));
   if (tips.length) main.appendChild(h("div.card", h("h2", T.tr("Da fare")), h("div.list", tips)));
@@ -5793,6 +6343,7 @@ A.confirmTxImport = (name, rows, source, label) => {
       S.imports = S.imports.slice(0, 50);
       if (S.profile.demo) S.profile.demo = false;
       T.closeSheet(); T.toast(res.added + T.tr(" movimenti aggiunti")); A.ui.week = null; A.changed();
+      if (A.cloudSoon) A.cloudSoon(15000, true);
     } }, fresh.length ? T.tr("Importa ") + fresh.length : T.tr("Niente di nuovo"))]);
 };
 A.mapCsv = (name, r) => {
@@ -5862,8 +6413,11 @@ A.restoreBackup = async f => {
   const ok = A.S.txs.length ? await T.confirm(T.tr("Ripristinare il backup?"), T.tr("Il backup contiene ") + st.txs.length + T.tr(" movimenti") + (cov ? T.tr(" dal ") + T.fmt.date(cov.from) + T.tr(" al ") + T.fmt.date(cov.to) : "") + T.tr(". I dati attuali su questo telefono verranno sostituiti.") + (A.inFamily() ? T.tr(" Anche gli altri telefoni della famiglia riceveranno questi dati.") : ""), T.tr("Ripristina"), true) : true;
   if (!ok) return;
   st.family = A.S.family || null; if (st.family) { st.bank = Object.assign(st.bank || T.bankDefaults(), { url: A.S.bank.url, token: A.S.bank.token }); }
+  /* la copia di sicurezza resta quella di questo telefono (il file non porta il codice) e si aggiorna presto */
+  st.cloud = A.S.cloud ? Object.assign({}, A.S.cloud, { print: null }) : null;
   st.profile.onboarded = true; A.S = st; await T.save(st, true); A.fire.key = ""; A.ui.week = null;
   T.toast(T.tr("Backup ripristinato")); A.go("home", null, true);
+  if (A.cloudSoon) A.cloudSoon(15000, true);
 };
 
 /* ---------- ALTRO ---------- */
@@ -5879,14 +6433,15 @@ A.renderAltro = main => {
     h("div.small.muted", { style: { margin: "14px 0 6px" } }, T.tr("Tema")),
     h("div.seg#themeSeg", { role: "group", "aria-label": T.tr("Tema") }, [["auto", T.tr("Automatico~tema")], ["light", T.tr("Chiaro~tema")], ["dark", T.tr("Scuro~tema")]].map(([k, l]) => h("button", { type: "button", class: k === th ? "on" : "", "aria-pressed": k === th ? "true" : "false", onclick: () => A.setTheme(k) }, l))),
     h("p.small.muted", { style: { margin: "8px 0 0" } }, th === "auto" ? T.tr("Automatico segue il tema chiaro o scuro del telefono.") : T.tr("Il tema vale solo per questo telefono."))));
+  const priv = T.privateAccess(S);
   main.appendChild(h("div.card", h("h2", T.tr("Dati")), h("div.list",
-    item(T.tr("Collegamento automatico Revolut"), T.bankConnected(S) ? (T.bankExpired(S) ? T.tr("Consenso scaduto") : T.tr("Collegato \u00b7 aggiornato ") + A.relTime(S.bank.lastSync)) : T.tr("Movimenti aggiornati da soli, in sola lettura"), () => A.go("altro", "collega"), T.bankConnected(S) ? h("span.pill" + (T.bankExpired(S) ? ".warn" : ".ok"), T.bankExpired(S) ? T.tr("Scaduto") : T.tr("Attivo")) : null),
+    item(T.tr("Copia di sicurezza"), A.cloudDesc(S), () => A.go("altro", "copia"), A.cloudPill(S)),
+    !(priv || T.bankConnected(S)) ? null : item(T.tr("Collegamento automatico Revolut"), T.bankConnected(S) ? (T.bankExpired(S) ? T.tr("Consenso scaduto") : T.tr("Collegato \u00b7 aggiornato ") + A.relTime(S.bank.lastSync)) : T.tr("Movimenti aggiornati da soli, in sola lettura"), () => A.go("altro", "collega"), T.bankConnected(S) ? h("span.pill" + (T.bankExpired(S) ? ".warn" : ".ok"), T.bankExpired(S) ? T.tr("Scaduto") : T.tr("Attivo")) : null),
     (() => { const F = S.family; return item(T.tr("Famiglia"), !F ? T.tr("Condividi spese e budget con un altro telefono") : F.gone ? T.tr("Non piu' raggiungibile: serve un QR nuovo") : (F.role === "master" ? T.tr("Attiva") : T.tr("Famiglia di {n}", { n: A.masterName() })) + T.tr(" \u00b7 allineata ") + A.relTime(F.lastSync),
       () => A.go("altro", "famiglia"), F ? h("span.pill" + (F.gone ? ".warn" : ".ok"), F.gone ? T.tr("Da rifare") : T.tr("Attiva")) : null); })(),
-    item(T.tr("Interactive Brokers"), T.pfHas(S) ? T.tr("Portafoglio al {d}", { d: T.fmt.date(S.portfolio.date) }) : T.tr("Posizioni, ripartizione e dividendi, il FIRE si aggiorna da solo"), () => A.go("altro", "ibkr"), T.pfHas(S) ? h("span.pill" + (S.portfolio.lastError ? ".warn" : ".ok"), S.portfolio.lastError ? T.tr("Errore") : T.tr("Attivo")) : null),
+    !(priv || T.pfHas(S)) ? null : item(T.tr("Interactive Brokers"), T.pfHas(S) ? T.tr("Portafoglio al {d}", { d: T.fmt.date(S.portfolio.date) }) : T.tr("Posizioni, ripartizione e dividendi, il FIRE si aggiorna da solo"), () => A.go("altro", "ibkr"), T.pfHas(S) ? h("span.pill" + (S.portfolio.lastError ? ".warn" : ".ok"), S.portfolio.lastError ? T.tr("Errore") : T.tr("Attivo")) : null),
     item(T.tr("Importa movimenti"), T.tr("Revolut (Excel o CSV), PDF pagamenti registrati UBS, CSV di qualsiasi banca"), () => A.importFlow()),
-    item(T.tr("Storico import"), last ? T.tr("Ultimo: ") + last.source + T.tr(" il ") + T.fmt.date(last.at.slice(0, 10)) : T.tr("Nessun import"), () => A.go("altro", "storico")),
-    item("Backup", S.meta.lastBackup ? T.tr("Ultimo il ") + T.fmt.date(S.meta.lastBackup.slice(0, 10)) : T.tr("Mai fatto"), () => A.go("altro", "backup"), S.meta.lastBackup ? null : h("span.pill.warn", T.tr("Da fare"))))));
+    item(T.tr("Storico import"), last ? T.tr("Ultimo: ") + last.source + T.tr(" il ") + T.fmt.date(last.at.slice(0, 10)) : T.tr("Nessun import"), () => A.go("altro", "storico")))));
   main.appendChild(h("div.card", h("h2", T.tr("Impostazioni")), h("div.list",
     item(T.tr("Profilo e reddito"), (S.profile.currency || "CHF") + (S.profile.incomeMonthly ? " \u00b7 " + A.money(S.profile.incomeMonthly) + T.tr(" netti al mese") : ""), () => A.go("altro", "profilo")),
     item(T.tr("Costi fissi"), S.fixed.length + T.tr(" voci \u00b7 ") + A.money(T.fixedMonthly(S).cost) + T.tr(" al mese"), () => A.go("altro", "fissi")),
@@ -5895,6 +6450,7 @@ A.renderAltro = main => {
   main.appendChild(h("div.card", h("h2", "App"), h("div.list",
     A.installPrompt ? item(T.tr("Installa l'app"), T.tr("Aggiungi l'icona alla schermata Home"), async () => { A.installPrompt.prompt(); A.installPrompt = null; A.render(); }) : null,
     item(T.tr("Prova con dati di esempio"), T.tr("Sostituisce i dati con dati inventati"), async () => { if (A.inFamily()) { T.toast(T.tr("Prima esci dalla famiglia: i dati di esempio finirebbero anche sugli altri telefoni")); return; } if (S.txs.length && !(await T.confirm(T.tr("Caricare i dati di esempio?"), T.tr("I tuoi dati su questo telefono verranno sostituiti. Fai prima un backup se ti servono."), T.tr("Carica"), true))) return; A.S = T.makeDemoState(); await T.save(A.S, true); A.fire.key = ""; A.go("home", null, true); }),
+    item(T.tr("Impostazioni avanzate"), priv ? T.tr("Servizio e codice di accesso personale \u00b7 attivo") : T.tr("Solo per chi gestisce il servizio myFinances"), () => A.go("altro", "avanzate")),
     item(T.tr("Privacy e informazioni"), T.tr("Versione ") + T.APP.version, () => A.go("altro", "info")),
     item(T.tr("Ricomincia da zero"), T.tr("Cancella i dati di questo telefono e riparte dall'inizio"), () => A.resetFlow(), h("span.bad", "\u203a")))));
 };
@@ -5985,22 +6541,22 @@ A.renderSub = (main, sub) => {
   } else if (sub === "storico") {
     card.appendChild(h("h2", T.tr("Storico import")));
     card.appendChild(h("div.list", S.imports.length ? S.imports.map(x => h("div.li", h("div.grow", h("div.t", x.source + " \u00b7 " + x.file), h("div.d", T.fmt.date(x.at.slice(0, 10)) + T.tr(" \u00b7 periodo ") + T.fmt.date(x.from) + " - " + T.fmt.date(x.to))), h("div.a", "+" + x.added))) : h("div.empty", T.tr("Nessun import"))));
-  } else if (sub === "backup") {
-    card.appendChild(h("h2", "Backup"));
-    card.appendChild(h("p", T.tr("I dati esistono solo su questo telefono. Il backup e' un file che contiene tutto: movimenti, regole, budget e parametri FIRE. Salvalo nel tuo cloud personale.")));
-    card.appendChild(h("div.row.wrap", h("button.btn.primary", { type: "button", onclick: () => A.exportBackup() }, T.tr("Crea backup")), h("button.btn", { type: "button", onclick: async () => { const f = await T.pickFile(".json,application/json"); if (f) A.restoreBackup(f); } }, T.tr("Ripristina da file"))));
-    card.appendChild(h("p.small.muted", { style: { marginBlockStart: "12px" } }, T.tr("Lo stesso file serve per passare i dati a un altro telefono. Se hai il collegamento automatico, il backup contiene anche indirizzo e codice del ponte: tienilo privato.")));
+  } else if (sub === "backup" || sub === "copia") {
+    A.renderCopia(card);
+  } else if (sub === "avanzate") {
+    A.renderAvanzate(card);
   } else if (sub === "info") {
     card.appendChild(h("h2", T.APP.name + " " + T.APP.version));
     card.appendChild(h("p", T.tr("Budget settimanale, analisi delle spese e simulatore FIRE.")));
     card.appendChild(h("h2", { style: { marginBlockStart: "12px" } }, "Privacy"));
-    [ T.tr("Nessun account, nessun server: i dati restano nella memoria di questo telefono."),
+    [ T.tr("Nessun account: i dati vivono nella memoria di questo telefono."),
+      T.tr("Copia di sicurezza: ogni giorno una copia cifrata sul telefono con il tuo codice di recupero va al servizio myFinances (un Worker su Cloudflare). Senza il codice nessuno la puo' aprire, nemmeno chi gestisce il servizio. Se non apri l'app per piu' di un anno, la copia scade."),
       T.tr("I file degli estratti conto vengono letti sul telefono e non vengono inviati da nessuna parte."),
       T.tr("L'app non usa pubblicita', statistiche d'uso o servizi di terze parti."),
-      T.tr("Il backup e' un file che crei tu e che decidi tu dove salvare."),
-      T.tr("Se colleghi Interactive Brokers, il report passa dal tuo ponte senza essere salvato li': in Interactive Brokers resta solo in lettura."),
-      T.tr("Se crei una famiglia, una copia dei dati passa dal tuo ponte (sul tuo account Cloudflare), cifrata sul telefono: la chiave e' solo nei telefoni della famiglia."),
-      T.tr("Puoi cancellare tutto in qualsiasi momento da Altro > Ricomincia da zero.") ].forEach(t => card.appendChild(h("p.small", "\u2022 " + t)));
+      T.tr("Il backup su file e' un file che crei tu e che decidi tu dove salvare."),
+      T.tr("Se colleghi Interactive Brokers, il report passa dal servizio myFinances senza essere salvato li': in Interactive Brokers resta solo in lettura."),
+      T.tr("Se crei una famiglia, una copia dei dati passa dal servizio myFinances, cifrata sul telefono: la chiave e' solo nei telefoni della famiglia."),
+      T.tr("Puoi cancellare tutto in qualsiasi momento da Altro > Ricomincia da zero, anche la copia di sicurezza.") ].forEach(t => card.appendChild(h("p.small", "\u2022 " + t)));
     card.appendChild(h("h2", { style: { marginBlockStart: "12px" } }, T.tr("Avvertenza")));
     card.appendChild(h("p.small.muted", T.tr("Le simulazioni sono stime basate su rendimenti storici e sui dati che inserisci. Non sono una consulenza finanziaria, fiscale o previdenziale.")));
     card.appendChild(h("p.small.muted", T.tr("Spazio usato: ") + (JSON.stringify(S).length / 1024).toFixed(0) + T.tr(" KB \u00b7 ") + S.txs.length + T.tr(" movimenti")));
@@ -6055,20 +6611,29 @@ A.wiz = { step: 0 };
 A.renderOnboarding = main => {
   const S = A.S, w = A.wiz, steps = 4;
   const next = () => { w.step++; A.save(); A.render(); }, prev = () => { w.step = Math.max(0, w.step - 1); A.render(); };
-  const finish = async () => { S.profile.onboarded = true; await T.save(S, true); T.storage.persist(); A.fire.key = ""; w.step = 0; A.go("home", null, true); A.autoSync(); };
+  const finish = async () => {
+    S.profile.onboarded = true;
+    if (A.cloudReady && A.cloudReady(S)) await T.cloudEnsure(S);   /* codice di recupero: la prima copia parte tra pochi secondi */
+    await T.save(S, true); T.storage.persist(); A.fire.key = ""; w.step = 0; A.go("home", null, true); A.autoSync();
+    if (A.cloudSoon) A.cloudSoon(8000, true);
+  };
   if (w.step > 0) main.appendChild(h("div.wiz-steps", Array.from({ length: steps }, (_, i) => h("i" + (i < w.step ? ".on" : "")))));
   const card = h("div.card"); main.appendChild(card);
   const nav = (canSkip, nextLabel) => h("div.row", { style: { marginBlockStart: "16px" } }, h("button.btn", { type: "button", onclick: prev }, T.tr("Indietro")), h("div.grow"), canSkip ? h("button.btn.ghost", { type: "button", onclick: next }, T.tr("Salta")) : null, h("button.btn.primary", { type: "button", onclick: next }, nextLabel || T.tr("Avanti")));
   if (w.step === 0) {
-    const logo = A.logo();
+    const logo = A.logo(), svc = T.hasService(S), gap = () => h("div", { style: { blockSize: "10px" } });
     card.appendChild(A.langChips());
-    card.appendChild(h("div.hero", logo, h("h2", T.tr("Benvenuto in ") + T.APP.name), h("p", T.tr("Budget settimanale, spese per categoria e quando potrai raggiungere l'indipendenza finanziaria.")), h("p.small", T.tr("Niente account e niente server: i dati restano su questo telefono."))));
+    card.appendChild(h("div.hero", logo, h("h2", T.tr("Benvenuto in ") + T.APP.name), h("p", T.tr("Budget settimanale, spese per categoria e quando potrai raggiungere l'indipendenza finanziaria.")),
+      h("p.small", svc ? T.tr("Niente account: i dati restano su questo telefono, con una copia di sicurezza cifrata che solo tu puoi aprire.") : T.tr("Niente account e niente server: i dati restano su questo telefono."))));
     card.appendChild(h("div.list",
       h("button.btn.primary.block", { type: "button", onclick: next }, T.tr("Configura in 3 minuti")),
-      h("div", { style: { blockSize: "10px" } }),
-      h("button.btn.block", { type: "button", onclick: async () => { const f = await T.pickFile(".json,application/json"); if (f) A.restoreBackup(f); } }, T.tr("Ho gia' un backup")),
-      h("div", { style: { blockSize: "10px" } }),
+      gap(),
+      svc ? h("button.btn.block", { type: "button", onclick: () => A.findFlow() }, T.tr("Ritrova i miei dati")) : null,
+      svc ? gap() : null,
+      h("button.btn.block", { type: "button", onclick: async () => { const f = await T.pickFile(".json,application/json"); if (f) A.restoreBackup(f); } }, T.tr("Ho un backup su file")),
+      gap(),
       h("button.btn.ghost.block", { type: "button", onclick: async () => { A.S = T.makeDemoState(); await T.save(A.S, true); A.go("home", null, true); } }, T.tr("Prova con dati di esempio"))));
+    if (svc) card.appendChild(h("p.small.muted", { style: { marginBlockStart: "14px", textAlign: "center" } }, T.tr("L'app si e' azzerata o hai cambiato telefono? Tocca Ritrova i miei dati e scrivi il codice di recupero.")));
   } else if (w.step === 1) {
     card.appendChild(h("h2", T.tr("1 \u00b7 Valuta e reddito")));
     card.appendChild(T.selectField(T.tr("Valuta"), S.profile.currency, CURRENCIES, v => { S.profile.currency = v; A.save(); }));
@@ -6180,11 +6745,11 @@ A.disconnect = async () => {
   await T.save(S, true); T.toast(T.tr("Revolut scollegato")); A.render();
 };
 
-/* schermata */
+/* schermata del collegamento Revolut (solo con il codice di accesso personale) */
 A.renderCollega = card => {
   const S = A.S, B = S.bank, on = T.bankConnected(S), exp = T.bankExpired(S), left = T.bankDaysLeft(S);
   card.appendChild(h("h2", T.tr("Collegamento automatico Revolut")));
-  card.appendChild(h("p.sub", T.tr("I movimenti arrivano da soli, in sola lettura, tramite Enable Banking e il tuo ponte personale. L'import dei file resta sempre disponibile.")));
+  card.appendChild(h("p.sub", T.tr("I movimenti arrivano da soli, in sola lettura, tramite Enable Banking e le funzioni personali del servizio myFinances. L'import dei file resta sempre disponibile.")));
   const member = A.isMember && A.isMember();
   if (member) card.appendChild(h("div.note", { style: { marginBlockEnd: "10px" } }, T.tr("Il collegamento Revolut e' di {n} e arriva con la famiglia: qui puoi aggiornare i movimenti. Il consenso lo rinnova {n} dal suo telefono.", { n: A.masterName() })));
   /* stato */
@@ -6197,48 +6762,97 @@ A.renderCollega = card => {
     card.appendChild(h("label.row", { style: { marginBlock: "10px" } }, h("input", { type: "checkbox", checked: B.auto, onchange: e => { B.auto = e.target.checked; A.save(); } }), T.tr("Aggiorna da solo all'apertura (al massimo ogni 4 ore)")));
     card.appendChild(h("div.row.wrap", h("button.btn.primary", { type: "button", disabled: !!A._syncing || exp, onclick: () => A.syncNow(false) }, A._syncing ? T.tr("Aggiornamento...") : T.tr("Aggiorna ora")),
       member ? null : h("button.btn", { type: "button", onclick: () => A.startConnect() }, exp ? T.tr("Ricollega Revolut") : T.tr("Rinnova il consenso")), member ? null : h("button.btn.danger", { type: "button", onclick: () => A.disconnect() }, T.tr("Scollega"))));
-  } else card.appendChild(h("div.note", member ? T.tr("Revolut non e' collegato in questo momento: lo collega {n} dal suo telefono.", { n: A.masterName() }) : T.tr("Non collegato. Segui i 3 passi qui sotto (la guida completa e' nel file GUIDA-COLLEGAMENTO-REVOLUT.md del progetto).")));
+  } else card.appendChild(h("div.note", member ? T.tr("Revolut non e' collegato in questo momento: lo collega {n} dal suo telefono.", { n: A.masterName() }) : T.tr("Non collegato. Segui i 2 passi qui sotto (la guida completa e' nel file GUIDA-COLLEGAMENTO-REVOLUT.md del progetto).")));
   if (member) return;
+  if (!T.privateAccess(S)) {
+    card.appendChild(h("div.note.warn", { style: { marginBlockStart: "10px" } }, T.tr("Serve il codice di accesso personale del servizio myFinances.")));
+    card.appendChild(h("button.btn", { type: "button", style: { marginBlockStart: "10px" }, onclick: () => A.go("altro", "avanzate") }, T.tr("Apri le impostazioni avanzate")));
+    return;
+  }
 
   /* passo 1: indirizzo dell'app */
   const url = A.appUrl();
   card.appendChild(h("details.acc", { open: on ? null : "" }, h("summary", T.tr("1 \u00b7 Indirizzo di questa app")), h("div.acc-in",
-    h("p.small.muted", T.tr("Serve in due posti: su Enable Banking (Allowed redirect URLs) e nel ponte (REDIRECT_URL). Per ALLOWED_ORIGIN usa solo la parte iniziale.")),
+    h("p.small.muted", T.tr("Serve in due posti: su Enable Banking (Allowed redirect URLs) e nel servizio (REDIRECT_URL). Per ALLOWED_ORIGIN usa solo la parte iniziale.")),
     h("div.field", h("label", "REDIRECT_URL"), h("div.row", h("input", { type: "text", value: url, readonly: true }), h("button.btn", { type: "button", onclick: () => copy(url, T.tr("Indirizzo")) }, T.tr("Copia")))),
     h("div.field", h("label", "ALLOWED_ORIGIN"), h("div.row", h("input", { type: "text", value: location.origin, readonly: true }), h("button.btn", { type: "button", onclick: () => copy(location.origin, T.tr("Origine")) }, T.tr("Copia")))),
     /^https:/.test(location.protocol) ? null : h("div.note.warn", T.tr("L'app e' aperta da un file locale: il collegamento funziona solo dalla versione pubblicata su https.")))));
 
-  /* passo 2: ponte */
-  const res = h("div");
-  card.appendChild(h("details.acc", { open: on ? null : "" }, h("summary", T.tr("2 \u00b7 Il tuo ponte (Cloudflare)")), h("div.acc-in",
-    T.textField(T.tr("Indirizzo del ponte"), B.url, v => { B.url = v.trim(); A.save(); }, { ph: "https://myfinances-ponte.tuonome.workers.dev", hint: T.tr("Lo trovi in Cloudflare, nella pagina del Worker.") }),
-    h("div.field", h("label", T.tr("Codice di accesso (APP_TOKEN)")),
-      h("div.row", h("input", { type: "text", value: B.token, "aria-label": T.tr("Codice di accesso"), oninput: e => { B.token = e.target.value.trim(); A.save(); } }),
-        h("button.btn", { type: "button", onclick: async () => { if (B.token && !(await T.confirm(T.tr("Generare un nuovo codice?"), T.tr("Dovrai incollare il nuovo codice anche nel ponte (APP_TOKEN), altrimenti il collegamento smette di funzionare."), T.tr("Genera")))) return; B.token = T.randomToken(32); A.save(); A.render(); } }, T.tr("Genera"))),
-      h("div.row", { style: { marginBlockStart: "6px" } }, h("button.btn", { type: "button", disabled: !B.token, onclick: () => copy(B.token, T.tr("Codice")) }, T.tr("Copia il codice")), h("span.small.muted", T.tr("da incollare in Cloudflare come APP_TOKEN")))),
-    h("button.btn.primary", { type: "button", onclick: async () => {
-      T.clear(res); res.appendChild(h("div.row", h("span.spinner"), h("span.muted", T.tr("Verifica..."))));
-      try {
-        const d = await T.bankCall(S, "/check", {});
-        T.clear(res);
-        const line = (okv, txt) => h("div", (okv ? "\u2705 " : "\u274c ") + txt);
-        res.appendChild(h("div.note", line(true, T.tr("Ponte raggiungibile e codice corretto")), line(true, T.tr("Applicazione Enable Banking: ") + (d.name || "") + " (" + (d.environment || "") + ")"),
-          line(d.environment === "PRODUCTION", T.tr("Ambiente di produzione") + (d.environment === "PRODUCTION" ? "" : T.tr(": registra l'app in PRODUCTION, non in SANDBOX"))),
-          (() => { const v = d.version || "", okv = !!v && T.verCmp(v, T.BRIDGE_VERSION) >= 0;
-            return line(okv, okv ? T.tr("Versione del ponte: {v} (aggiornata)", { v }) : T.tr("Versione del ponte: {v}. Aggiorna alla {n}: in Cloudflare incolla il nuovo ponte/worker.js e premi Deploy.", { v: v || "?", n: T.BRIDGE_VERSION })); })(),
-          line(!!d.ibkr, d.ibkr ? T.tr("Interactive Brokers configurato") : T.tr("Interactive Brokers non configurato (facoltativo)")),
-          line(!!d.family, d.family ? T.tr("Spazio per la famiglia pronto") : T.tr("Spazio per la famiglia assente (serve solo se vuoi condividere con un altro telefono)")),
-          line(!!d.active, d.active ? T.tr("Applicazione attiva") : T.tr("Applicazione non ancora attiva: nel Control Panel usa \u00abActivate by linking accounts\u00bb")),
-          line(!!d.redirect_ok && d.redirect_url === url, d.redirect_ok && d.redirect_url === url ? T.tr("Indirizzo di ritorno corretto") : T.tr("Indirizzo di ritorno: nel ponte c'e' \u00ab") + (d.redirect_url || "") + T.tr("\u00bb, l'app e' su \u00ab") + url + T.tr("\u00bb e su Enable Banking deve esserci lo stesso indirizzo"))));
-      } catch (e) { T.clear(res); res.appendChild(h("div.note.warn", e.message)); }
-    } }, T.tr("Verifica il ponte")), res)));
-
-  /* passo 3: banca */
-  card.appendChild(h("details.acc", { open: on ? null : "" }, h("summary", T.tr("3 \u00b7 Collega Revolut")), h("div.acc-in",
+  /* passo 2: banca */
+  card.appendChild(h("details.acc", { open: on ? null : "" }, h("summary", T.tr("2 \u00b7 Collega Revolut")), h("div.acc-in",
     T.selectField(T.tr("Paese di Revolut"), B.country, COUNTRIES, v => { B.country = v; A.save(); }, { hint: T.tr("Per i conti Revolut con IBAN LT usa Lituania. Se Revolut non viene trovato, prova Svizzera o Italia.") }),
     h("p.small.muted", T.tr("Si apre la pagina di Enable Banking e poi l'app Revolut, dove confermi l'accesso in sola lettura. Fallo dal telefono su cui hai l'app Revolut. Alla fine torni qui e i movimenti si scaricano.")),
-    h("button.btn.primary.block", { type: "button", disabled: !B.url || !B.token, onclick: () => A.startConnect() }, on ? T.tr("Ricollega Revolut") : T.tr("Collega Revolut")))));
+    h("button.btn.primary.block", { type: "button", onclick: () => A.startConnect() }, on ? T.tr("Ricollega Revolut") : T.tr("Collega Revolut")))));
+  card.appendChild(h("p.small.muted", { style: { marginBlockStart: "10px" } }, T.tr("Indirizzo del servizio, codice di accesso e verifica sono in Altro > Impostazioni avanzate.")));
 };
+
+/* ---------- Altro > Impostazioni avanzate: servizio e codice di accesso personale ----------
+   Chi usa l'app normalmente non deve toccare nulla: il servizio e' gia' scritto nell'app.
+   Qui chi gestisce il servizio (o ne usa uno suo) indica un indirizzo diverso e il codice APP_TOKEN. */
+const li = (t, d, fn) => h("div.li.tap", { onclick: fn, role: "button", tabindex: "0" }, h("div.grow", h("div.t", t), d ? h("div.d", d) : null), h("span.muted", "\u203a"));
+A.renderAvanzate = card => {
+  const S = A.S, B = S.bank, member = A.isMember && A.isMember(), inUse = T.serviceUrl(S);
+  card.appendChild(h("h2", T.tr("Impostazioni avanzate")));
+  card.appendChild(h("p.sub", T.tr("Servono solo a chi gestisce il servizio myFinances. Per usare l'app non devi cambiare nulla qui.")));
+  card.appendChild(h("h4", T.tr("Servizio myFinances")));
+  card.appendChild(h("p.small.muted", inUse ? (T.customService(S) ? T.tr("In uso: {u} (indirizzo personalizzato)", { u: inUse }) : T.tr("In uso: {u} (quello dell'app)", { u: inUse })) : T.tr("Questa versione dell'app non ha un servizio: puoi indicarne uno qui sotto.")));
+  if (member) card.appendChild(h("div.note", T.tr("Indirizzo e codice di accesso arrivano con la famiglia di {n}.", { n: A.masterName() })));
+  else {
+    card.appendChild(T.textField(T.tr("Indirizzo del servizio"), B.url, v => { B.url = v.trim(); A.save(); },
+      { ph: T.SERVICE_URL || "https://myfinances-ponte.tuonome.workers.dev", hint: T.SERVICE_URL ? T.tr("Lascia vuoto per usare quello dell'app. https:// si aggiunge da solo.") : T.tr("L'indirizzo del Worker su Cloudflare. https:// si aggiunge da solo.") }));
+    card.appendChild(h("h4", T.tr("Codice di accesso personale")));
+    card.appendChild(h("p.small.muted", T.tr("Sblocca le funzioni personali del servizio: collegamento automatico Revolut e Interactive Brokers. Deve essere uguale ad APP_TOKEN nel Worker.")));
+    card.appendChild(h("div.field", h("label", T.tr("Codice di accesso (APP_TOKEN)")),
+      h("div.row", h("input", { type: "text", value: B.token, "aria-label": T.tr("Codice di accesso"), autocomplete: "off", spellcheck: "false", oninput: e => { B.token = e.target.value.trim(); A.save(); } }),
+        h("button.btn", { type: "button", onclick: async () => { if (B.token && !(await T.confirm(T.tr("Generare un nuovo codice?"), T.tr("Dovrai incollare il nuovo codice anche nel servizio (APP_TOKEN), altrimenti Revolut e Interactive Brokers smettono di funzionare."), T.tr("Genera")))) return; B.token = T.randomToken(32); A.save(); A.render(); } }, T.tr("Genera"))),
+      h("div.row", { style: { marginBlockStart: "6px" } }, h("button.btn", { type: "button", disabled: !B.token, onclick: () => copy(B.token, T.tr("Codice")) }, T.tr("Copia il codice")), h("span.small.muted", T.tr("da incollare in Cloudflare come APP_TOKEN")))));
+  }
+  const res = h("div");
+  card.appendChild(h("button.btn.primary", { type: "button", style: { marginBlockStart: "12px" }, onclick: () => A.verifyService(res) }, T.tr("Verifica il servizio")));
+  card.appendChild(res);
+  if (T.privateAccess(S)) card.appendChild(h("div.list", { style: { marginBlockStart: "14px" } },
+    li(T.tr("Collegamento automatico Revolut"), T.bankConnected(S) ? T.tr("Collegato \u00b7 aggiornato ") + A.relTime(B.lastSync) : T.tr("Movimenti aggiornati da soli, in sola lettura"), () => A.go("altro", "collega")),
+    li(T.tr("Interactive Brokers"), T.pfHas(S) ? T.tr("Portafoglio al {d}", { d: T.fmt.date(S.portfolio.date) }) : T.tr("Posizioni, ripartizione e dividendi, il FIRE si aggiorna da solo"), () => A.go("altro", "ibkr"))));
+};
+/* verifica: servizio raggiungibile e aggiornato, indirizzo dell'app accettato, spazio dati, codice di accesso, Enable Banking */
+A.verifyService = async res => {
+  const S = A.S, url = A.appUrl(), base = T.serviceUrl(S), out = [];
+  const line = (okv, txt) => out.push(h("div", (okv ? "\u2705 " : "\u274c ") + txt));
+  T.clear(res); res.appendChild(h("div.row", { style: { marginBlockStart: "10px" } }, h("span.spinner"), h("span.muted", T.tr("Verifica..."))));
+  try {
+    if (!base) throw new Error(T.tr("Nessun servizio: scrivi l'indirizzo del Worker."));
+    let info = null;
+    try { const r = await fetch(base + "/", { method: "GET" }); info = await r.json(); }
+    catch (e) { throw new Error(T.tr("Il servizio non risponde all'indirizzo {u}: controllalo.", { u: base })); }
+    if (!info || !info.version) throw new Error(T.tr("All'indirizzo {u} non c'e' il servizio myFinances: deve essere quello del Worker (finisce con workers.dev).", { u: base }));
+    const v = info.version, fresh = T.verCmp(v, T.BRIDGE_VERSION) >= 0;
+    line(true, T.tr("Servizio raggiungibile: {u}", { u: base }));
+    line(fresh, fresh ? T.tr("Versione del servizio: {v} (aggiornata)", { v }) : T.tr("Versione del servizio: {v}. Aggiorna alla {n}: in Cloudflare incolla il nuovo ponte/worker.js e premi Deploy.", { v, n: T.BRIDGE_VERSION }));
+    if (fresh) {
+      try {
+        const p = await T.svcCall(S, "/v1/ping", {}, false);
+        line(true, T.tr("Indirizzo dell'app accettato (ALLOWED_ORIGIN)"));
+        line(!!p.backup, p.backup ? T.tr("Spazio dati pronto: copie di sicurezza e famiglia") : T.tr("Manca lo spazio dati: aggiungi al Worker un KV namespace chiamato FAMIGLIA"));
+      } catch (e) { line(false, e.message); }
+    }
+    if (B_token(S)) {
+      try {
+        const p = await T.svcCall(S, "/v1/private", {});
+        line(true, T.tr("Codice di accesso personale corretto"));
+        line(!!p.ibkr, p.ibkr ? T.tr("Interactive Brokers configurato") : T.tr("Interactive Brokers non configurato (facoltativo)"));
+        if (p.bank) {
+          const d = await T.bankCall(S, "/check", {});
+          line(true, T.tr("Applicazione Enable Banking: ") + (d.name || "") + " (" + (d.environment || "") + ")");
+          line(d.environment === "PRODUCTION", T.tr("Ambiente di produzione") + (d.environment === "PRODUCTION" ? "" : T.tr(": registra l'app in PRODUCTION, non in SANDBOX")));
+          line(!!d.active, d.active ? T.tr("Applicazione attiva") : T.tr("Applicazione non ancora attiva: nel Control Panel usa \u00abActivate by linking accounts\u00bb"));
+          line(!!d.redirect_ok && d.redirect_url === url, d.redirect_ok && d.redirect_url === url ? T.tr("Indirizzo di ritorno corretto") : T.tr("Indirizzo di ritorno: nel servizio c'e' \u00ab") + (d.redirect_url || "") + T.tr("\u00bb, l'app e' su \u00ab") + url + T.tr("\u00bb e su Enable Banking deve esserci lo stesso indirizzo"));
+        } else line(false, T.tr("Enable Banking non configurato (facoltativo, serve per Revolut automatico)"));
+      } catch (e) { line(false, e.message); }
+    }
+  } catch (e) { line(false, e.message); }
+  T.clear(res); res.appendChild(h("div.note", { style: { marginBlockStart: "10px" } }, out));
+};
+const B_token = S => !!(S.bank && S.bank.token);
 })();
 
 /* myFinances on FIRE · schermata Famiglia, ingresso con il QR, allineamento automatico, ricomincia da zero */
@@ -6295,11 +6909,14 @@ A.joinFlow = p => {
     go.disabled = true; T.clear(msg); msg.appendChild(h("div.row", { style: { marginBlockStart: "10px" } }, h("span.spinner"), h("span.muted", T.tr("Scarico i dati della famiglia..."))));
     try {
       const ns = await T.famJoin(p, st.name || T.tr("Telefono"), T.LANG);
+      /* la copia di sicurezza resta quella di questo telefono: d'ora in poi contiene i dati della famiglia */
+      ns.cloud = S.cloud ? Object.assign({}, S.cloud, { print: null }) : null;
       A.S = ns; A.fire.key = ""; A.ui.week = null;
       await T.save(ns, true);
       T.closeSheet(); T.toast(T.tr("Ora sei nella famiglia di {n}", { n: p.name || "" }));
       A.go("home", null, true);
       A.famSync(true).then(() => A.autoSync());
+      if (A.cloudSoon) A.cloudSoon(20000, true);
     } catch (e) { go.disabled = false; T.clear(msg); msg.appendChild(h("div.note.warn", { style: { marginBlockStart: "10px" } }, e.message)); }
   } }, T.tr("Entra nella famiglia"));
   T.sheet(T.tr("Entra nella famiglia"), body, [h("button.btn", { type: "button", onclick: () => T.closeSheet() }, T.tr("Annulla")), go]);
@@ -6337,13 +6954,12 @@ A.renderFamiglia = card => {
       h("button.btn", { type: "button", onclick: () => { const p = T.famParse(val); if (!p) T.toast(T.tr("Il collegamento non e' valido")); else A.joinFlow(p); } }, T.tr("Entra"))));
   };
   if (!F) {
-    card.appendChild(h("p.sub", T.tr("Condividi spese, categorie, budget e collegamento Revolut con un altro telefono, per esempio quello di tua moglie o di tuo marito. I dati passano dal tuo ponte gia' cifrati: senza la chiave del QR nessuno li puo' leggere, nemmeno Cloudflare.")));
+    card.appendChild(h("p.sub", T.tr("Condividi spese, categorie e budget con un altro telefono, per esempio quello di tua moglie o di tuo marito. I dati passano dal servizio myFinances gia' cifrati: senza la chiave del QR nessuno li puo' leggere, nemmeno chi gestisce il servizio.")));
     [T.tr("Spese, categorie, regole, budget e costi fissi: li modificate tutti e due."),
      T.tr("FIRE e reddito: li gestisci tu, gli altri li vedono."),
-     T.tr("Revolut: i movimenti li scarica un telefono alla volta e arrivano anche sull'altro.")].forEach(t => card.appendChild(h("p.small", "\u2022 " + t)));
-    if (!B.url || !B.token) {
-      card.appendChild(h("div.note.warn", T.tr("Per creare la famiglia serve il ponte: configuralo prima in Collegamento automatico.")));
-      card.appendChild(h("button.btn", { type: "button", style: { marginBlockStart: "10px" }, onclick: () => A.go("altro", "collega") }, T.tr("Apri il collegamento")));
+     T.bankConnected(S) ? T.tr("Revolut: i movimenti li scarica un telefono alla volta e arrivano anche sull'altro.") : null].filter(Boolean).forEach(t => card.appendChild(h("p.small", "\u2022 " + t)));
+    if (!T.hasService(S)) {
+      card.appendChild(h("div.note.warn", T.tr("La famiglia passa dal servizio myFinances, che non e' disponibile in questa versione dell'app.")));
     } else {
       let name = S.profile.name && !/\se\s|&/.test(S.profile.name) ? S.profile.name : "";
       const msg = h("div");
@@ -6390,7 +7006,7 @@ A.renderFamiglia = card => {
         try { await T.famRekey(S); await T.save(S, true); A.ui.showQr = true; T.toast(T.tr("Chiave cambiata: fai inquadrare il nuovo QR")); A.render(); } catch (e) { T.toast(e.message); }
       } }, T.tr("Cambia la chiave")),
       h("button.btn.danger", { type: "button", onclick: async () => {
-        if (!(await T.confirm(T.tr("Sciogliere la famiglia?"), T.tr("La copia condivisa viene cancellata dal ponte. Ogni telefono tiene i dati che ha, ma non si allineano piu'."), T.tr("Sciogli"), true))) return;
+        if (!(await T.confirm(T.tr("Sciogliere la famiglia?"), T.tr("La copia condivisa viene cancellata dal servizio. Ogni telefono tiene i dati che ha, ma non si allineano piu'."), T.tr("Sciogli"), true))) return;
         await T.famLeave(S); await T.save(S, true); T.toast(T.tr("Famiglia sciolta")); A.render();
       } }, T.tr("Sciogli la famiglia"))));
   } else {
@@ -6404,30 +7020,34 @@ A.renderFamiglia = card => {
 
 /* ---------- ricomincia da zero ---------- */
 A.resetFlow = () => {
-  const S = A.S, B = S.bank, F = S.family, member = A.isMember(), canKeep = !member && !!(B.url && B.token);
-  const st = { keep: canKeep };
+  const S = A.S, B = S.bank, F = S.family, member = A.isMember(), canKeep = !member && !!B.token;
+  const online = !!(S.cloud && S.cloud.code && S.cloud.lastAt && T.hasService(S));
+  const st = { keep: canKeep, cloud: online };
   const body = h("div",
     h("p", T.tr("Cancella da questo telefono movimenti, categorie, regole, budget, costi fissi e impostazioni del FIRE, e riparte dalla configurazione iniziale.")),
     h("button.btn.block", { type: "button", onclick: () => A.exportBackup() }, T.tr("Scarica prima un backup")),
     canKeep ? h("label.row", { style: { gap: "10px", marginBlockStart: "12px", alignItems: "flex-start" } }, h("input", { type: "checkbox", checked: true, onchange: e => st.keep = e.target.checked }),
-      h("span", h("b", T.tr("Tieni il ponte e il collegamento Revolut")), h("div.small.muted", T.bankConnected(S) ? T.tr("Non devi reinserire nulla: i movimenti Revolut degli ultimi 90 giorni si riscaricano da soli.") : T.tr("Non devi reinserire indirizzo e codice del ponte.")))) : null,
+      h("span", h("b", T.tr("Tieni il codice di accesso e il collegamento Revolut")), h("div.small.muted", T.bankConnected(S) ? T.tr("Non devi reinserire nulla: i movimenti Revolut degli ultimi 90 giorni si riscaricano da soli.") : T.tr("Non devi reinserire il codice di accesso personale.")))) : null,
+    online ? h("label.row", { style: { gap: "10px", marginBlockStart: "12px", alignItems: "flex-start" } }, h("input", { type: "checkbox", checked: true, onchange: e => st.cloud = e.target.checked }),
+      h("span", h("b", T.tr("Cancella anche la copia di sicurezza online")), h("div.small.muted", T.tr("Se la tieni, la ritrovi con il codice di recupero attuale (Ritrova i miei dati).")))) : null,
     F && !member ? h("div.note.warn", { style: { marginBlockStart: "12px" } }, T.tr("La famiglia viene sciolta: gli altri telefoni tengono la loro copia ma non ricevono piu' aggiornamenti.")) : null,
     member ? h("div.note.warn", { style: { marginBlockStart: "12px" } }, T.tr("Esci dalla famiglia di {n}: i dati condivisi restano sugli altri telefoni.", { n: A.masterName() })) : null);
   T.sheet(T.tr("Ricomincia da zero"), body, [h("button.btn", { type: "button", onclick: () => T.closeSheet() }, T.tr("Annulla")),
     h("button.btn.danger", { type: "button", onclick: async () => {
       if (!(await T.confirm(T.tr("Sei sicuro?"), T.tr("Tutti i dati di questo telefono vengono cancellati. Non si puo' annullare."), T.tr("Si', cancella tutto"), true))) return;
-      await A.doReset(st.keep);
+      await A.doReset(st.keep, st.cloud);
     } }, T.tr("Ricomincia"))]);
 };
-A.doReset = async keep => {
+A.doReset = async (keep, dropCloud) => {
   const S = A.S, B = S.bank, F = S.family, member = A.isMember();
-  clearTimeout(A._famT);
+  clearTimeout(A._famT); clearTimeout(A._cloudT);
+  if (dropCloud && S.cloud && S.cloud.code) { try { await T.cloudDelete(S, S.cloud.code); } catch (e) { } }
   if (F) { try { await T.famLeave(S); } catch (e) { } }
   if (!keep && !member && B.session) { try { await T.bankCall(S, "/disconnect", { session_id: B.session }); } catch (e) { } }
   const kept = keep && !member ? { url: B.url, token: B.token, country: B.country, aspsp: B.aspsp, session: B.session, validUntil: B.validUntil, accounts: B.accounts, auto: B.auto } : null;
   await T.storage.wipe(); A.clearTheme();
   const ns = T.newState();
-  if (kept && kept.url) Object.assign(ns.bank, kept);
+  if (kept && (kept.token || kept.url)) Object.assign(ns.bank, kept);
   A.S = ns; A.fire.key = ""; A.fire.base = null; A.wiz.step = 0;
   A.ui = { months: null, cat: null, q: "", page: 0, flow: "spesa", week: null, dayMonth: null };
   await T.save(ns, true);
@@ -6465,7 +7085,7 @@ A.pfSync = async silent => {
 };
 A.pfAutoSync = () => {
   const S = A.S, P = S && S.portfolio;
-  if (!P || !P.auto || A._pfBusy || !S.bank || !S.bank.url || !S.bank.token) return;
+  if (!P || !P.auto || A._pfBusy || !T.privateAccess(S)) return;
   const last = Math.max(P.lastSync ? Date.parse(P.lastSync) : 0, P.lastTry ? Date.parse(P.lastTry) : 0);
   if (last && Date.now() - last < 12 * 3600e3) return;
   if (!P.lastSync && !P.date) return;   /* prima volta: solo dal pulsante */
@@ -6801,10 +7421,14 @@ A.groupSheet = (title, items, cash) => {
 A.renderIbkr = card => {
   const S = A.S, P = S.portfolio, B = S.bank, member = A.isMember && A.isMember();
   card.appendChild(h("h2", T.tr("Interactive Brokers")));
-  card.appendChild(h("p.sub", T.tr("Posizioni, liquidita', valore nel tempo e dividendi dal report Flex di Interactive Brokers, in sola lettura. Il token resta nel tuo ponte. La guida completa e' nel file GUIDA-INTERACTIVE-BROKERS.md.")));
+  card.appendChild(h("p.sub", T.tr("Posizioni, liquidita', valore nel tempo e dividendi dal report Flex di Interactive Brokers, in sola lettura. Il token resta nel servizio myFinances (Worker su Cloudflare). La guida completa e' nel file GUIDA-INTERACTIVE-BROKERS.md.")));
   if (T.pfHas(S)) card.appendChild(h("div.note" + (P.lastError ? ".warn" : ""), h("b", T.tr("Collegato")), h("div", T.tr("Dati al {d}, aggiornato {t}", { d: T.fmt.date(P.date), t: A.relTime(P.lastSync) })), P.lastError ? h("div.bad", P.lastError) : null));
   else if (P && P.lastError) card.appendChild(h("div.note.warn", P.lastError));
-  if (!B.url || !B.token) { card.appendChild(h("div.note.warn", T.tr("Serve il ponte: configuralo prima in Collegamento automatico."))); return; }
+  if (!T.privateAccess(S)) {
+    card.appendChild(h("div.note.warn", T.tr("Interactive Brokers usa le funzioni personali del servizio myFinances: serve il codice di accesso personale.")));
+    card.appendChild(h("button.btn", { type: "button", style: { marginBlockStart: "10px" }, onclick: () => A.go("altro", "avanzate") }, T.tr("Apri le impostazioni avanzate")));
+    return;
+  }
   if (!member) {
     const steps = [
       [T.tr("1 \u00b7 Crea la Flex Query"), [T.tr("In Interactive Brokers: Performance & Reports, poi Flex Queries, poi + accanto a Activity Flex Query."),
@@ -6812,8 +7436,8 @@ A.renderIbkr = card => {
         T.tr("Formato XML, periodo Last 365 Calendar Days. Salva e annota il numero (Query ID).")]],
       [T.tr("2 \u00b7 Attiva il Flex Web Service"), [T.tr("Flex Queries, poi Flex Web Service Configuration: attivalo, scegli la scadenza piu' lunga, lascia vuoto il campo IP e genera il token."),
         T.tr("Il token scade: segna qui sotto la data, l'app ti avvisa 14 giorni prima.")]],
-      [T.tr("3 \u00b7 Inseriscili nel ponte"), [T.tr("In Cloudflare, Worker del ponte, Settings, Variables and Secrets: IBKR_TOKEN (Secret) con il token e IBKR_QUERY_ID (Text) con il numero."),
-        T.tr("Incolla il nuovo ponte/worker.js (versione 1.2.0) e premi Deploy.")]]];
+      [T.tr("3 \u00b7 Inseriscili nel servizio"), [T.tr("In Cloudflare, Worker del servizio myFinances, Settings, Variables and Secrets: IBKR_TOKEN (Secret) con il token e IBKR_QUERY_ID (Text) con il numero."),
+        T.tr("Poi premi Deploy: il servizio deve essere alla versione 2.0.0 (file ponte/worker.js).")]]];
     for (const [t, lines] of steps) card.appendChild(h("details.acc", { open: T.pfHas(S) ? null : "" }, h("summary", t), h("div.acc-in", lines.map(l => h("p.small", l)))));
     const tu = h("input", { type: "date", value: (P && P.tokenUntil) || "", "aria-label": T.tr("Il token scade il") });
     tu.addEventListener("change", () => { S.portfolio = S.portfolio || T.pfDefaults(); S.portfolio.tokenUntil = tu.value || null; A.save(); });
@@ -6826,11 +7450,255 @@ A.renderIbkr = card => {
   if (P) {
     card.appendChild(h("label.row", { style: { marginBlock: "12px 4px" } }, h("input", { type: "checkbox", checked: P.auto !== false, onchange: e => { P.auto = e.target.checked; A.save(); } }), T.tr("Aggiorna da solo all'apertura (al massimo ogni 12 ore)")));
     if (!member && T.pfHas(S)) card.appendChild(h("button.btn.danger", { type: "button", style: { marginBlockStart: "8px" }, onclick: async () => {
-      if (!(await T.confirm(T.tr("Togliere il portafoglio?"), T.tr("Posizioni e storico vengono cancellati dall'app. Il FIRE torna al valore inserito a mano. Il token resta nel ponte finche' non lo togli tu."), T.tr("Togli"), true))) return;
+      if (!(await T.confirm(T.tr("Togliere il portafoglio?"), T.tr("Posizioni e storico vengono cancellati dall'app. Il FIRE torna al valore inserito a mano. Il token resta nel servizio finche' non lo togli tu."), T.tr("Togli"), true))) return;
       if (S.fire.ibkrLink) { S.fire.investable = Math.round(T.investableNow(S)); S.fire.ibkrLink = false; }
       S.portfolio = null; A.fire.key = ""; A.save(); A.render();
     } }, T.tr("Togli il portafoglio")));
   }
+};
+})();
+
+/* myFinances on FIRE · copia di sicurezza automatica (Altro > Copia di sicurezza) e "Ritrova i miei dati"
+   Pensata per chi non sa nulla di servizi e chiavi: la copia parte da sola, una volta al giorno, e per ritrovarla
+   basta il codice di recupero (salvato in Google Password Manager, mandato a se stessi o scritto su un foglio). */
+"use strict";
+(function () {
+const h = T.h, A = T.A, HOUR = 3600e3;
+
+/* quando la copia automatica puo' partire: dati veri, configurazione finita, servizio disponibile */
+A.cloudReady = S => !!(S && S.profile && S.profile.onboarded && !S.profile.demo && T.hasService(S));
+A.cloudOn = S => A.cloudReady(S) && !!(S.cloud && S.cloud.code && S.cloud.on);
+/* il codice c'e' ma non e' ancora stato messo al sicuro */
+A.cloudNeedsSave = S => A.cloudOn(S) && !S.cloud.saved;
+
+/* ---------- copia automatica ---------- */
+A.cloudSoon = (ms, important) => {
+  clearTimeout(A._cloudT);
+  A._cloudT = setTimeout(() => A.cloudAuto(important), ms == null ? 10000 : ms);
+  if (A._cloudT && A._cloudT.unref) A._cloudT.unref();
+};
+A.cloudAuto = async important => {
+  const S = A.S;
+  if (!A.cloudReady(S) || A._cloudBusy) return;
+  if (!S.cloud || !S.cloud.code) { await T.cloudEnsure(S); if (A.S !== S) return; await T.save(S, true); if (A.view === "home") A.softRender(); }
+  const C = S.cloud; if (!C.on) return;
+  try { if (navigator.onLine === false) return; } catch (e) { }
+  const now = Date.now(), last = Math.max(C.lastAt ? Date.parse(C.lastAt) : 0, C.checked ? Date.parse(C.checked) : 0), tried = C.lastTry ? Date.parse(C.lastTry) : 0;
+  if (tried && now - tried < (C.lastError ? 1 : 0.15) * HOUR) return;   /* dopo un errore riprova al massimo ogni ora */
+  if (last && now - last < (important ? 0.15 : 20) * HOUR) return;      /* una al giorno; dopo un cambiamento importante, 10 minuti */
+  await A.cloudNow(true);
+};
+/* copia adesso: se i dati non sono cambiati non rimanda nulla (ma almeno una volta al mese, cosi' la copia non scade) */
+A.cloudNow = async silent => {
+  const S = A.S;
+  if (A._cloudBusy || !A.cloudReady(S)) return false;
+  A._cloudBusy = true;
+  let ok = false;
+  try {
+    const C = await T.cloudEnsure(S);
+    C.lastTry = new Date().toISOString();
+    const print = await T.cloudPrint(S);
+    const stale = !C.lastAt || Date.now() - Date.parse(C.lastAt) > 30 * 24 * HOUR;
+    if (!silent || stale || print !== C.print) { const r = await T.cloudPut(S); Object.assign(C, { lastAt: r.at, size: r.size, print, checked: null }); }
+    else C.checked = new Date().toISOString();
+    C.lastError = null; ok = true;
+    if (!silent) T.toast(T.tr("Copia di sicurezza fatta"));
+  } catch (e) {
+    if (S.cloud) S.cloud.lastError = String((e && e.message) || e).slice(0, 220);
+    if (!silent && A.S === S) T.sheet(T.tr("Copia non riuscita"), h("p", String((e && e.message) || e)), [h("button.btn.primary", { type: "button", onclick: T.closeSheet }, "Ok")]);
+  } finally {
+    A._cloudBusy = false;
+    /* se nel frattempo lo stato e' cambiato (ripristino, ricomincia da zero) non si salva quello vecchio */
+    if (A.S === S) {
+      await T.save(S, true);
+      if (A.view === "home" || (A.view === "altro" && (!A.sub || A.sub === "copia" || A.sub === "backup"))) A.softRender();
+    }
+  }
+  return ok;
+};
+/* all'avvio: codice per chi aggiorna l'app con dati gia' presenti, prima copia dopo 15 secondi, poi controllo ogni 30 minuti */
+A.cloudStart = async () => {
+  const S = A.S;
+  if (A.cloudReady(S) && (!S.cloud || !S.cloud.code)) { await T.cloudEnsure(S); if (A.S === S) { await T.save(S, true); A.softRender(); } }
+  A.cloudSoon(15000);
+  if (!A._cloudIv) {
+    A._cloudIv = setInterval(() => { try { if (document.visibilityState !== "hidden") A.cloudAuto(); } catch (e) { } }, 30 * 60e3);
+    if (A._cloudIv && A._cloudIv.unref) A._cloudIv.unref();
+  }
+};
+
+/* ---------- testi brevi per Altro e Home ---------- */
+A.cloudDesc = S => {
+  if (!A.cloudReady(S)) return S.meta.lastBackup ? T.tr("Su file, ultimo il ") + T.fmt.date(S.meta.lastBackup.slice(0, 10)) : T.tr("Solo su file \u00b7 mai fatto");
+  const C = S.cloud || {};
+  if (!C.on) return T.tr("Copia automatica spenta");
+  if (C.lastAt) return T.tr("Automatica \u00b7 ultima ") + A.relTime(C.lastAt);
+  return T.tr("Automatica \u00b7 la prima copia parte tra poco");
+};
+A.cloudPill = S => {
+  if (!A.cloudReady(S)) return S.meta.lastBackup ? null : h("span.pill.warn", T.tr("Da fare"));
+  const C = S.cloud || {};
+  if (A.cloudNeedsSave(S)) return h("span.pill.warn", T.tr("Salva il codice"));
+  if (C.on && C.lastError && (!C.lastAt || Date.now() - Date.parse(C.lastAt) > 48 * HOUR)) return h("span.pill.warn", T.tr("Errore"));
+  return C.on && C.lastAt ? h("span.pill.ok", T.tr("Attiva")) : null;
+};
+A.cloudCard = () => h("div.card#cloudCard",
+  h("h2", T.tr("Proteggi i tuoi dati")),
+  h("p", T.tr("Ogni giorno l'app fa una copia di sicurezza cifrata. Se l'app si azzera o cambi telefono, la ritrovi con il tuo codice di recupero: mettilo al sicuro adesso, bastano 10 secondi.")),
+  h("button.btn.primary.block", { type: "button", onclick: () => A.go("altro", "copia") }, T.tr("Salva il codice di recupero")));
+
+/* ---------- mettere al sicuro il codice ---------- */
+A.canManager = () => { try { return typeof window !== "undefined" && typeof window.PasswordCredential === "function" && !!(navigator.credentials && navigator.credentials.store); } catch (e) { return false; } };
+A.canShare = () => { try { return typeof navigator.share === "function"; } catch (e) { return false; } };
+const markSaved = async how => { const S = A.S; S.cloud.saved = true; S.cloud.savedHow = how; await T.save(S, true); A.render(); };
+/* Google Password Manager (Chrome, Android): il codice diventa una "password" di questo sito, legata al tuo account Google */
+A.codeToManager = async () => {
+  const S = A.S, C = S.cloud;
+  try {
+    const cred = new window.PasswordCredential({ id: (S.profile.name ? S.profile.name + " \u00b7 " : "") + T.tr("codice di recupero"), name: T.APP.name, password: C.code });
+    await navigator.credentials.store(cred);
+  } catch (e) { T.toast(T.tr("Il gestore delle password non e' disponibile: invia il codice a te stesso o scrivilo su un foglio")); return; }
+  if (await T.confirm(T.tr("Il codice e' stato salvato?"), T.tr("Google ti ha chiesto se salvare la password e hai toccato Salva? Se il messaggio non e' comparso, usa Invia a me stesso o scrivi il codice su un foglio."), T.tr("Si', e' salvato"))) await markSaved("manager");
+};
+A.codeFromManager = async () => {
+  try { const c = await navigator.credentials.get({ password: true, mediation: "required" }); return c && c.password ? String(c.password) : null; }
+  catch (e) { return null; }
+};
+A.codeShare = async () => {
+  const C = A.S.cloud;
+  try {
+    await navigator.share({ title: T.APP.name, text: T.tr("Codice di recupero di myFinances on FIRE: {c}. Serve per ritrovare i dati se l'app si azzera o cambi telefono. Non darlo a nessuno.", { c: C.code }) });
+    await markSaved("share");
+  } catch (e) { /* condivisione annullata */ }
+};
+A.codeCopy = async () => {
+  try { await navigator.clipboard.writeText(A.S.cloud.code); T.toast(T.tr("Codice copiato: incollalo nelle tue note o in un messaggio a te stesso")); }
+  catch (e) { T.toast(T.tr("Tieni premuto sul codice per copiarlo.")); }
+};
+
+/* ---------- Altro > Copia di sicurezza ---------- */
+A.renderCopia = card => {
+  const S = A.S, ready = A.cloudReady(S);
+  card.appendChild(h("h2", T.tr("Copia di sicurezza")));
+  if (ready) {
+    const C = S.cloud;
+    if (!C || !C.code) {
+      card.appendChild(h("div.row", h("span.spinner"), h("span.muted", T.tr("Preparo il codice di recupero..."))));
+      if (!A._cloudPrep) { A._cloudPrep = true; T.cloudEnsure(S).then(() => T.save(S, true)).then(() => { A._cloudPrep = false; A.render(); A.cloudSoon(3000, true); }); }
+      return;
+    }
+    card.appendChild(h("p.sub", T.tr("Ogni giorno l'app salva una copia cifrata di tutti i tuoi dati sul servizio myFinances. Se l'app si azzera o cambi telefono, la ritrovi con il codice di recupero.")));
+    const err = C.on && C.lastError && (!C.lastAt || Date.now() - Date.parse(C.lastAt) > 48 * HOUR);
+    card.appendChild(h("div.note" + (err || !C.on ? ".warn" : ""),
+      h("b", !C.on ? T.tr("Copia automatica spenta") : err ? T.tr("L'ultima copia non e' riuscita") : C.lastAt ? T.tr("Attiva") : T.tr("La prima copia parte tra poco")),
+      C.lastAt ? h("div", T.tr("Ultima copia: ") + A.relTime(C.lastAt) + (C.size ? " \u00b7 " + Math.max(1, Math.round(C.size / 1024)) + " KB" : "") + (C.checked ? T.tr(" \u00b7 controllata ") + A.relTime(C.checked) + T.tr(", nessuna modifica") : "")) : C.on ? h("div", T.tr("Serve la connessione a internet.")) : null,
+      err ? h("div.bad", C.lastError) : null));
+    card.appendChild(h("button.btn" + (C.lastAt ? "" : ".primary"), { type: "button", style: { marginBlockStart: "10px" }, disabled: !!A._cloudBusy, onclick: async () => { A.S.cloud.on = true; await A.cloudNow(false); } }, A._cloudBusy ? T.tr("Copia in corso...") : T.tr("Fai una copia adesso")));
+
+    card.appendChild(h("h4", T.tr("Il tuo codice di recupero")));
+    /* a meta' (dopo il terzo gruppo) se non sta su una riga: due righe uguali, piu' facili da copiare a mano */
+    card.appendChild(h("div.code-box", { "aria-label": T.tr("Codice di recupero") }, h("span", C.code.slice(0, 15)), h("span", C.code.slice(15))));
+    card.appendChild(h("p.small", T.tr("Conservalo come la chiave di casa: senza codice la copia non si apre e nessuno puo' recuperarla al posto tuo, nemmeno chi gestisce il servizio. Chi ha il codice puo' leggere i tuoi dati: non darlo a nessuno.")));
+    card.appendChild(h("div.row.wrap", { style: { gap: "8px" } },
+      A.canManager() ? h("button.btn" + (C.saved ? "" : ".primary"), { type: "button", onclick: () => A.codeToManager() }, T.tr("Salva in Google Password Manager")) : null,
+      A.canShare() ? h("button.btn", { type: "button", onclick: () => A.codeShare() }, T.tr("Invia a me stesso")) : null,
+      h("button.btn", { type: "button", onclick: () => A.codeCopy() }, T.tr("Copia"))));
+    if (C.saved) card.appendChild(h("p.small.ok", { style: { marginBlockStart: "8px" } }, "\u2705 " + ({ manager: T.tr("Codice salvato in Google Password Manager"), share: T.tr("Codice inviato a te stesso"), paper: T.tr("Codice scritto su un foglio"), restore: T.tr("Codice usato per ritrovare i dati") }[C.savedHow] || T.tr("Codice al sicuro"))));
+    else card.appendChild(h("button.btn.ghost.block", { type: "button", style: { marginBlockStart: "8px" }, onclick: async () => { if (await T.confirm(T.tr("Hai scritto il codice?"), T.tr("Controlla carattere per carattere: {c}", { c: A.S.cloud.code }), T.tr("Si', l'ho scritto"))) await markSaved("paper"); } }, T.tr("L'ho scritto su un foglio")));
+
+    card.appendChild(h("details.acc", { style: { marginBlockStart: "12px" } }, h("summary", T.tr("Altre opzioni")), h("div.acc-in",
+      h("label.row", { style: { gap: "10px" } }, h("input", { type: "checkbox", checked: !!C.on, onchange: async e => { const C2 = A.S.cloud; C2.on = e.target.checked; await T.save(A.S, true); if (C2.on) A.cloudSoon(2000, true); A.render(); } }), T.tr("Copia automatica ogni giorno")),
+      h("div.row.wrap", { style: { gap: "8px", marginBlockStart: "10px" } },
+        h("button.btn", { type: "button", onclick: () => A.newCode() }, T.tr("Nuovo codice")),
+        h("button.btn.danger", { type: "button", onclick: () => A.deleteCloud() }, T.tr("Cancella la copia online"))),
+      h("p.small.muted", T.tr("Nuovo codice: la copia con il codice attuale viene cancellata e ne nasce una nuova. Serve se il codice e' finito in mani sbagliate.")))));
+  } else if (S.profile.demo) card.appendChild(h("div.note", T.tr("Con i dati di esempio la copia automatica e' spenta: parte quando inizi con i tuoi dati.")));
+  else if (!T.hasService(S)) card.appendChild(h("div.note", T.tr("La copia automatica non e' disponibile in questa versione dell'app: usa il backup su file.")));
+
+  card.appendChild(h("h4", T.tr("Backup su file")));
+  card.appendChild(h("p.small", T.tr("Un file che contiene tutto: movimenti, regole, budget e parametri FIRE. Serve anche per passare i dati a un altro telefono.")));
+  card.appendChild(h("div.row.wrap", h("button.btn" + (ready ? "" : ".primary"), { type: "button", onclick: () => A.exportBackup() }, T.tr("Scarica il file")), h("button.btn", { type: "button", onclick: async () => { const f = await T.pickFile(".json,application/json"); if (f) A.restoreBackup(f); } }, T.tr("Ripristina da file"))));
+  card.appendChild(h("p.small.muted", { style: { marginBlockStart: "10px" } }, S.meta.lastBackup ? T.tr("Ultimo file il ") + T.fmt.date(S.meta.lastBackup.slice(0, 10)) + ". " : "", T.privateAccess(S) ? T.tr("Il file contiene anche il codice di accesso personale: tienilo privato.") : T.tr("Tienilo privato: dentro ci sono le tue finanze.")));
+  /* memoria del telefono: protetta o liberabile dal browser */
+  const pers = h("p.small.muted");
+  card.appendChild(pers);
+  (async () => { try { if (navigator.storage && navigator.storage.persisted) { const p = await navigator.storage.persisted(); pers.textContent = p ? T.tr("Memoria del telefono: protetta dalla pulizia automatica del browser.") : T.tr("Memoria del telefono: il browser la puo' liberare se manca spazio. Installa l'app sulla schermata Home per proteggerla."); } } catch (e) { } })();
+};
+
+/* nuovo codice: prima la copia nuova, poi si cancella quella vecchia */
+A.newCode = async () => {
+  if (!(await T.confirm(T.tr("Creare un nuovo codice?"), T.tr("La copia online con il codice attuale viene cancellata e ne nasce una nuova. Poi dovrai mettere al sicuro il nuovo codice."), T.tr("Nuovo codice")))) return;
+  const S = A.S, before = Object.assign({}, S.cloud), code = await T.cloudNewCode();
+  Object.assign(S.cloud, { code, on: true, saved: false, savedHow: null, print: null, lastAt: null, checked: null, created: new Date().toISOString() });
+  if (!(await A.cloudNow(false))) { S.cloud = before; await T.save(S, true); A.render(); return; }
+  try { await T.cloudDelete(S, before.code); } catch (e) { }
+  A.render();
+};
+A.deleteCloud = async () => {
+  if (!(await T.confirm(T.tr("Cancellare la copia online?"), T.tr("La copia di sicurezza viene cancellata dal servizio e la copia automatica si spegne. I dati su questo telefono restano."), T.tr("Cancella"), true))) return;
+  const S = A.S;
+  try { await T.cloudDelete(S, S.cloud.code); Object.assign(S.cloud, { on: false, lastAt: null, checked: null, print: null, lastError: null }); await T.save(S, true); T.toast(T.tr("Copia online cancellata")); }
+  catch (e) { T.toast(e.message); }
+  A.render();
+};
+
+/* ---------- Ritrova i miei dati ---------- */
+A.findFlow = () => {
+  const S0 = A.S, msg = h("div");
+  const inp = h("input", { type: "text", "aria-label": T.tr("Codice di recupero"), placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", class: "code-in" });
+  const go = async raw => {
+    T.clear(msg);
+    const code = await T.cloudValid(raw);
+    if (!code) { msg.appendChild(h("div.note.warn", { style: { marginBlockStart: "10px" } }, T.tr("Il codice non e' completo o c'e' un errore di battitura: sono 24 caratteri, lettere e numeri. Trattini e spazi non contano."))); return; }
+    msg.appendChild(h("div.row", { style: { marginBlockStart: "10px" } }, h("span.spinner"), h("span.muted", T.tr("Cerco la copia..."))));
+    try { A.foundSheet(await T.cloudFetch(S0, code), code); }
+    catch (e) { T.clear(msg); msg.appendChild(h("div.note.warn", { style: { marginBlockStart: "10px" } }, e.message)); }
+  };
+  const body = h("div",
+    h("p", T.tr("Scrivi il codice di recupero che l'app ti ha dato quando hai iniziato: 24 caratteri, lettere e numeri. Trattini e spazi non contano.")),
+    h("div.field", h("label", T.tr("Codice di recupero")), inp),
+    A.canManager() ? h("button.btn.block", { type: "button", onclick: async () => { const c = await A.codeFromManager(); if (c) { inp.value = c; go(c); } else T.toast(T.tr("Nessun codice salvato in Google su questo telefono")); } }, T.tr("Usa il codice salvato in Google")) : null,
+    msg);
+  T.sheet(T.tr("Ritrova i tuoi dati"), body, [h("button.btn", { type: "button", onclick: T.closeSheet }, T.tr("Annulla")), h("button.btn.primary", { type: "button", onclick: () => go(inp.value) }, T.tr("Cerca la copia"))]);
+};
+/* copia trovata: che cosa contiene, poi ripristino */
+A.foundSheet = (res, code) => {
+  const st = res.st, cov = (() => { const s = A.S; A.S = st; let c = null; try { c = T.coverage(st); } catch (e) { } A.S = s; return c; })();
+  const F = st.family, replace = A.S.profile.onboarded && A.S.txs.length > 0;
+  const msg = h("div");
+  const body = h("div",
+    h("div.note", h("b", res.which === "prev" ? T.tr("Copia precedente trovata") : T.tr("Copia trovata")),
+      h("div", T.tr("Salvata ") + A.relTime(res.at)),
+      h("div", T.fmt.n0(st.txs.length) + T.tr(" movimenti") + (cov ? T.tr(" dal ") + T.fmt.date(cov.from) + T.tr(" al ") + T.fmt.date(cov.to) : "")),
+      F && F.id ? h("div", F.role === "master" ? T.tr("Con la tua famiglia: si riallinea da sola") : T.tr("Con la famiglia di {n}: si riallinea da sola", { n: F.master || "" })) : null),
+    replace ? h("div.note.warn", { style: { marginBlockStart: "10px" } }, T.tr("I dati attuali su questo telefono verranno sostituiti.")) : null,
+    res.prev ? h("button.btn.ghost.block", { type: "button", style: { marginBlockStart: "10px" }, onclick: async () => {
+      T.clear(msg); msg.appendChild(h("div.row", h("span.spinner"), h("span.muted", T.tr("Cerco la copia..."))));
+      try { A.foundSheet(await T.cloudFetch(A.S, code, "prev"), code); } catch (e) { T.clear(msg); msg.appendChild(h("div.note.warn", e.message)); }
+    } }, T.tr("Usa la copia precedente, del {d}", { d: T.fmt.date(res.prev.at.slice(0, 10)) })) : null,
+    msg);
+  T.sheet(T.tr("Ritrova i tuoi dati"), body, [h("button.btn", { type: "button", onclick: T.closeSheet }, T.tr("Annulla")), h("button.btn.primary", { type: "button", onclick: () => A.applyRestore(res, code) }, T.tr("Ripristina"))]);
+};
+A.applyRestore = async (res, code) => {
+  const old = A.S, st = res.st, prev = res.which === "prev";
+  clearTimeout(A._famT); clearTimeout(A._cloudT);
+  /* la copia che questo telefono aveva con un altro codice non serve piu' */
+  if (old && old.cloud && old.cloud.code && old.cloud.lastAt && T.cloudClean(old.cloud.code) !== T.cloudClean(code)) { try { await T.cloudDelete(old, old.cloud.code); } catch (e) { } }
+  st.cloud = Object.assign({}, T.CLOUD_DEFAULTS, { code, on: true, saved: true, savedHow: "restore", created: new Date().toISOString() });
+  /* copia precedente scelta di proposito: diventa subito quella online; altrimenti la copia online e' gia' questa */
+  if (!prev) Object.assign(st.cloud, { lastAt: res.at, size: res.size || 0, print: await T.cloudPrint(st) });
+  st.profile.onboarded = true;
+  /* famiglia: al primo allineamento vince la copia condivisa (la copia di sicurezza puo' essere di ieri) */
+  if (st.family && st.family.id) await T.famBase.set(JSON.stringify(T.famShared(st)));
+  else { st.family = null; await T.famBase.del(); }
+  A.S = st; A.fire.key = ""; A.fire.base = null; A.wiz.step = 0; A.ui.week = null;
+  await T.save(st, true);
+  T.storage.persist();
+  T.closeSheet();
+  A.go("home", null, true);
+  T.toast(T.tr("Bentornato: i tuoi dati sono di nuovo qui"));
+  if (A.inFamily()) A.famSync(true).then(() => { A.autoSync(); A.pfAutoSync(); }); else { A.autoSync(); A.pfAutoSync(); }
+  if (prev) A.cloudSoon(10000, true);
 };
 })();
 
@@ -6855,6 +7723,7 @@ async function start() {
     try { const s = await T.load(); if (s && s.meta.lastSaved && (!A.S.meta.lastSaved || s.meta.lastSaved > A.S.meta.lastSaved)) { A.S = s; A.fire.key = ""; A.render(); } } catch (e) { }
     /* famiglia: prima si allinea (cosi' si sa se l'altro telefono ha gia' scaricato da Revolut), poi Revolut */
     if (A.inFamily()) A.famSync(true).then(() => { A.autoSync(); A.pfAutoSync(); }); else { A.autoSync(); A.pfAutoSync(); }
+    A.cloudAuto();
   });
   T.$("sheet").addEventListener("click", e => { if (e.target === T.$("sheet")) T.closeSheet(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") T.closeSheet(); });
@@ -6880,6 +7749,9 @@ async function start() {
   else if (A.checkJoinLink()) { /* ingresso nella famiglia dal QR */ }
   else if (A.inFamily()) A.famSync(true).then(() => { A.autoSync(); A.pfAutoSync(); });
   else { A.autoSync(); A.pfAutoSync(); }
+  /* 1.11: copia di sicurezza automatica e memoria protetta dalla pulizia del browser */
+  A.cloudStart();
+  if (A.S.profile.onboarded) T.storage.persist();
   /* con l'app aperta, ogni 3 minuti guarda se ci sono modifiche dagli altri telefoni */
   const iv = setInterval(() => { if (A.inFamily() && document.visibilityState === "visible") A.famSync(true); }, 180000);
   if (iv && iv.unref) iv.unref();

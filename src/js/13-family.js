@@ -1,5 +1,5 @@
-/* myFinances on FIRE · famiglia: una copia condivisa, cifrata sul telefono, custodita dal ponte.
-   - La chiave (AES-GCM 256) nasce sul telefono di chi crea la famiglia e passa solo nel QR: il ponte e Cloudflare vedono dati illeggibili.
+/* myFinances on FIRE · famiglia: una copia condivisa, cifrata sul telefono, custodita dal servizio myFinances.
+   - La chiave (AES-GCM 256) nasce sul telefono di chi crea la famiglia e passa solo nel QR: il servizio e Cloudflare vedono dati illeggibili.
    - Ogni telefono tiene la "base" dell'ultimo allineamento e unisce a tre vie (base, locale, remoto) voce per voce:
      vince chi ha cambiato; se cambiano tutti e due la stessa voce, vince l'ultima modifica arrivata.
    - Il FIRE e il reddito li gestisce chi ha creato la famiglia (ruolo "master"); gli altri li vedono. */
@@ -109,6 +109,7 @@ T.famApply = (st, sh, role, keepLocalRetire) => {
 
 /* cifratura: JSON compresso (gzip) e cifrato AES-GCM, con l'identificativo della famiglia come dato associato */
 const gz = async (bytes, on) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(on ? new CompressionStream("gzip") : new DecompressionStream("gzip"))).arrayBuffer());
+T.gzip = gz;
 const aes = k => crypto.subtle.importKey("raw", b64u.dec(k), "AES-GCM", false, ["encrypt", "decrypt"]);
 T.famEncrypt = async (F, obj) => {
   let bytes = te.encode(JSON.stringify(obj)), g = "r";
@@ -127,26 +128,28 @@ T.famDecrypt = async (F, data) => {
   return JSON.parse(td.decode(bytes));
 };
 
-/* collegamento da mettere nel QR: [versione, famiglia, chiave, ponte, codice del ponte, nome di chi invita] */
+/* collegamento da mettere nel QR: [versione, famiglia, chiave, indirizzo del servizio, codice di accesso, nome di chi invita].
+   Indirizzo e codice di accesso possono essere vuoti: il servizio dell'app basta per la famiglia;
+   il codice di accesso c'e' solo se chi invita ha le funzioni personali (Revolut automatico, Interactive Brokers). */
 T.famLink = (st, appUrl) => {
   const F = st.family;
-  return appUrl + "#famiglia=" + b64u.enc(te.encode(JSON.stringify([1, F.id, F.key, st.bank.url, st.bank.token, F.master || F.name || ""])));
+  return appUrl + "#famiglia=" + b64u.enc(te.encode(JSON.stringify([1, F.id, F.key, T.serviceUrl(st), st.bank.token || "", F.master || F.name || ""])));
 };
 T.famParse = str => {
   const m = String(str || "").trim().match(/#famiglia=([\w-]+)/) || String(str || "").trim().match(/^([\w-]{60,})$/);
   if (!m) return null;
   try {
     const a = JSON.parse(td.decode(b64u.dec(m[1])));
-    if (!Array.isArray(a) || a[0] !== 1 || !/^[\w-]{20,64}$/.test(a[1]) || b64u.dec(a[2]).length !== 32 || !/^https:\/\//.test(a[3]) || !a[4]) return null;
-    return { fid: a[1], key: a[2], url: a[3], token: a[4], name: a[5] || "" };
+    if (!Array.isArray(a) || a[0] !== 1 || !/^[\w-]{20,64}$/.test(a[1]) || b64u.dec(a[2]).length !== 32 || (a[3] && !/^https?:\/\/[^/\s]+/.test(a[3]))) return null;
+    return { fid: a[1], key: a[2], url: a[3] || "", token: a[4] || "", name: a[5] || "" };
   } catch (e) { return null; }
 };
 
-const famCall = (st, body) => T.bankCall({ bank: { url: st.bank.url, token: st.bank.token } }, "/family", body);
+/* la famiglia e' una funzione per tutti: il codice di accesso, se c'e', va solo per i servizi di una versione precedente */
+const famCall = (st, body) => T.svcCall(st, "/family", body);
 const famError = e => {
   const code = e && e.data && e.data.error;
-  if (code === "not_found" && e.status === 404) return new Error(T.tr("Il ponte e' di una versione precedente: in Cloudflare incolla il nuovo ponte/worker.js (versione 1.1.0) e premi Deploy (vedi la guida)."));
-  if (code === "family_storage_missing") return new Error(T.tr("Il ponte non ha ancora lo spazio per la famiglia: in Cloudflare aggiungi al Worker un KV namespace chiamato FAMIGLIA (vedi la guida)."));
+  if (code === "family_storage_missing") return new Error(T.tr("Il servizio myFinances non ha ancora lo spazio dati: chi lo gestisce deve aggiungere al Worker un KV namespace chiamato FAMIGLIA."));
   return e;
 };
 T.famBase = { get: () => T.storage.getKey("famBase"), set: v => T.storage.setKey("famBase", v), del: () => T.storage.delKey("famBase") };
@@ -158,7 +161,7 @@ const touch = F => {
 
 /* crea la famiglia con i dati di questo telefono */
 T.famCreate = async (st, name) => {
-  if (!st.bank.url || !st.bank.token) throw new Error(T.tr("Prima configura il ponte in Collegamento automatico."));
+  if (!T.hasService(st)) throw new Error(T.tr("Il servizio myFinances non e' disponibile in questa versione dell'app."));
   const F = { id: T.randomToken(18), key: T.randomToken(32), role: "master", name: name || "", master: name || "", device: T.randomToken(9), ver: 0, devices: {}, created: now() };
   const prev = st.family; st.family = F; touch(F);
   const sh = T.famShared(st); sh.by = F.name; sh.at = now();
@@ -171,12 +174,13 @@ T.famCreate = async (st, name) => {
 T.famJoin = async (p, name, lang) => {
   const F = { id: p.fid, key: p.key, role: "member", name: name || "", master: p.name || "", device: T.randomToken(9), ver: 0, devices: {}, joined: now() };
   let got;
-  try { got = await T.bankCall({ bank: { url: p.url, token: p.token } }, "/family", { op: "get", fid: F.id }); }
+  try { got = await T.svcCall({ bank: { url: p.url || "", token: p.token || "" } }, "/family", { op: "get", fid: F.id }); }
   catch (e) { if (e.status === 404) throw new Error(T.tr("Questa famiglia non esiste piu': chiedi un QR nuovo.")); throw famError(e); }
   const sh = await T.famDecrypt(F, got.data);
   const st = T.newState();
   st.family = F; T.famApply(st, sh, "member", false);
-  st.bank.url = p.url; st.bank.token = p.token;
+  /* indirizzo salvato solo se diverso da quello dell'app (cosi' segue l'app se un giorno cambia) */
+  st.bank.url = p.url && T.normUrl(p.url) !== T.normUrl(T.SERVICE_URL) ? T.normUrl(p.url) : ""; st.bank.token = p.token || "";
   st.profile.lang = lang || st.profile.lang; st.profile.onboarded = true; st.meta.v14 = true;
   F.ver = got.ver; F.devices = copy(sh.devices || {});
   await T.famBase.set(JSON.stringify(sh)); F.lastSync = now();
